@@ -26,56 +26,38 @@ jobs:
         include:
           - os: windows-latest
             artefacto: CalculadoraDineroCOP-windows
-            binario: dist/CalculadoraDineroCOP.exe
-          - os: ubuntu-latest
+            binario: target/release/CalculadoraDineroCOP.exe
+          # El binario exige la glibc del sistema donde se construye, o una más
+          # nueva: hecho en ubuntu-latest no abriría en Ubuntu 24.04.
+          - os: ubuntu-24.04
             artefacto: CalculadoraDineroCOP-linux
             binario: CalculadoraDineroCOP-linux.tar.gz
-          - os: macos-latest
-            artefacto: CalculadoraDineroCOP-macos
-            binario: CalculadoraDineroCOP-macos.zip
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
+      - name: Construir ejecutable
+        run: cargo build --release --locked
 
-      - uses: astral-sh/setup-uv@v10.4.2
-
-      - name: Construir ejecutable (Windows y Linux)
-        if: runner.os != 'macOS'
-        run: >
-          uv run --locked pyinstaller --onefile --windowed --clean --noconfirm
-          --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero"
-          --icon calculadora_dinero/icono.ico
-          --name CalculadoraDineroCOP main.py
-
-      # En macOS, --onefile junto a --windowed está deprecado: un paquete .app
-      # no puede ser un solo fichero, choca con la seguridad del sistema y
-      # PyInstaller avisa de que será un error en su versión 7. Con --onedir
-      # se obtiene el .app, que es la forma en que macOS espera una app.
-      - name: Construir paquete .app (macOS)
-        if: runner.os == 'macOS'
-        run: >
-          uv run --locked pyinstaller --onedir --windowed --clean --noconfirm
-          --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero"
-          --icon calculadora_dinero/icono.icns
-          --name CalculadoraDineroCOP main.py
+      # Sin consola, un fallo al arrancar no se ve: el proceso se cierra y ya.
+      # Por eso se recoge aquí el mensaje de error.
+      - name: Comprobar que el ejecutable abre (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Start-Process target/release/CalculadoraDineroCOP.exe -PassThru -RedirectStandardError error.txt
+          if ($app.WaitForExit(15000)) {
+            Get-Content error.txt
+            throw "Se cerró con código $($app.ExitCode)"
+          }
+          $app.Kill()
 
       # Los assets de una release son blobs planos: no conservan el modo
       # POSIX, así que un binario subido en crudo se descarga sin permiso de
       # ejecución y no arranca hasta hacerle chmod +x. En Windows no aplica,
-      # pero en Linux y macOS hay que empaquetar. En macOS se usa ditto, que
-      # es lo que conserva la estructura y los permisos de un .app.
+      # pero en Linux hay que empaquetar.
       - name: Empaquetar para distribución (Linux)
         if: runner.os == 'Linux'
-        run: tar -czf CalculadoraDineroCOP-linux.tar.gz -C dist CalculadoraDineroCOP
-
-      - name: Empaquetar para distribución (macOS)
-        if: runner.os == 'macOS'
-        run: >
-          ditto -c -k --keepParent
-          dist/CalculadoraDineroCOP.app CalculadoraDineroCOP-macos.zip
+        run: tar -czf CalculadoraDineroCOP-linux.tar.gz -C target/release CalculadoraDineroCOP
 
       - uses: actions/upload-artifact@v7
         with:
@@ -97,7 +79,8 @@ jobs:
           path: artefactos
 
       # Un binario por plataforma con el mismo nombre: los renombramos antes
-      # de adjuntarlos para que la release no tenga colisiones.
+      # de adjuntarlos para que la release no tenga colisiones. La licencia de
+      # Roboto tiene que acompañarlos, porque la fuente va dentro.
       - name: Preparar binarios
         run: |
           mkdir -p entrega
@@ -105,8 +88,7 @@ jobs:
              "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-windows.exe"
           mv artefactos/CalculadoraDineroCOP-linux/CalculadoraDineroCOP-linux.tar.gz \
              "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-linux.tar.gz"
-          mv artefactos/CalculadoraDineroCOP-macos/CalculadoraDineroCOP-macos.zip \
-             "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-macos.zip"
+          cp fuentes/LICENSE entrega/Roboto-LICENSE.txt
           ls -la entrega
 
       - name: Crear la release en GitHub

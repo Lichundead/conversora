@@ -1,12 +1,13 @@
 # Plan: pasar la calculadora a Rust
 
-Estado: **tareas 1 a 6 hechas**, a falta de las comprobaciones a mano del punto de control 2 y del tema claro en Linux. Las tareas, con sus criterios, están en [todo.md](todo.md).
+Estado: **tarea 7 escrita, falta construirla en GitHub**. Tareas 1 a 6 hechas, a falta de las comprobaciones a mano del punto de control 2 y del tema claro en Linux. Las tareas, con sus criterios, están en [todo.md](todo.md).
 
 ## Qué se hace
 
 Reescribir la aplicación en Rust con el mismo comportamiento y el mismo aspecto, y
-publicar los mismos tres archivos en cada release. Python sigue funcionando y
-publicándose hasta la última tarea, que es la que lo borra.
+publicar los mismos archivos en cada release, para Windows y Linux. macOS se dejó el
+2026-12-23. Python sigue funcionando y publicándose hasta la última tarea, que es la que
+lo borra.
 
 No se añaden funciones.
 
@@ -40,8 +41,9 @@ Descartadas:
 - **iced:** su última versión estable es de diciembre de 2025.
 - **Rust solo para la lógica, llamado desde Python:** son 48 líneas; añade complejidad y no quita nada.
 
-**Dibujo con `glow` (OpenGL) en vez de `wgpu`.** La documentación de eframe dice que
-reduce bastante el binario. Hay que comprobarlo en los tres sistemas.
+**Dibujo con `glow` (OpenGL) en Linux y `wgpu` (DirectX 12) en Windows.** `glow` pesa
+menos, pero en Windows no siempre hay un OpenGL moderno. DirectX 12 tiene un modo por
+software en Windows 10 y 11.
 
 **Roboto normal y negrita, incluidas en el binario.** El diseño usa mucha negrita y egui
 no trae ninguna. Roboto (Apache 2.0) es la fuente que la app ya usa en Windows y Linux;
@@ -89,9 +91,8 @@ Cualquier otra diferencia que aparezca es un error.
 | Riesgo | Impacto | Qué se hace |
 |---|---|---|
 | El resultado no compensa la reescritura | Alto | Medir en el control 1 y decidir ahí si se sigue |
-| OpenGL falla en algún Windows (máquinas virtuales, escritorio remoto) | Alto | Probar el `.exe` en un Windows real en el control 3; si falla, cambiar a `wgpu` |
-| Roboto pide repartir su licencia con el binario | Bajo | Decidir en la tarea 7 cómo acompaña a cada archivo |
-| El `.app` deja de abrir o pierde el icono | Medio | Construirlo en la tarea 7 y abrirlo descargado, no solo compilado |
+| OpenGL falla en algún Windows (máquinas virtuales, escritorio remoto) | Alto | El 2026-12-23 el `.exe` se cerró al abrirse en la máquina de GitHub, probablemente por esto. Windows pasa a `wgpu` con DirectX 12; falta verlo abrir ahí y en un Windows real |
+| Roboto pide repartir su licencia con el binario | Bajo | Se adjunta a la release como `Roboto-LICENSE.txt` |
 
 ## Preguntas abiertas
 

@@ -1,0 +1,4 @@
+# Incluye el runtime de C en el .exe: sin esto pide VCRUNTIME140.dll, que no
+# viene con Windows.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

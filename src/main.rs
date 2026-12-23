@@ -1,3 +1,6 @@
+// En Windows, que el ejecutable publicado no abra una consola.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod gui;
 mod logica;
 

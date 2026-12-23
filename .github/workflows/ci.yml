@@ -46,8 +46,6 @@ jobs:
       - name: ruff check
         run: uv run --locked ruff check --output-format=github .
 
-  # Sin macOS: GitHub tiene pocas máquinas arm64 y cancela el trabajo si en 15
-  # minutos no encuentra una. Esas pruebas se pasan en un Mac antes de publicar.
   test:
     name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

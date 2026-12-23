@@ -56,11 +56,14 @@ uv run ruff check .
 
 ## Empaquetar un ejecutable
 
+Los ejecutables que se publican salen de la versión en Rust (`src/`), con Rust 1.95
+o posterior:
+
 ```bash
-uv run pyinstaller --onefile --windowed \
-  --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero" \
-  --name CalculadoraDineroCOP main.py
+cargo build --release
 ```
+
+El resultado queda en `target/release/`.
 
 ## CI/CD
 
@@ -70,10 +73,9 @@ uv run pyinstaller --onefile --windowed \
   una rama sin PR, usa el botón *Run workflow* (`workflow_dispatch`).
 - **Release** (`.github/workflows/release.yml`): al empujar una etiqueta `v*`
   ejecuta primero el workflow de CI completo y, solo si pasa, construye los
-  binarios de las tres plataformas y publica una release de GitHub con ellos
+  binarios de Windows y Linux y publica una release de GitHub con ellos
   adjuntos. Una etiqueta no dispara `ci.yml` por sí sola, así que sin ese paso
   una versión se podría publicar desde un commit sin verificar.
-  Las pruebas en macOS no están en la CI: pásalas en un Mac antes de etiquetar.
 
 Formato de cada entrega:
 
@@ -81,10 +83,10 @@ Formato de cada entrega:
 |---|---|---|
 | Windows | `.exe` suelto | No hay bit de ejecución que preservar |
 | Linux | `.tar.gz` | Un asset suelto se descarga sin permiso de ejecución |
-| macOS | `.zip` con el `.app` | Es la forma en que macOS espera una aplicación |
 
-Los binarios no están firmados, así que Gatekeeper y SmartScreen avisarán al
-abrirlos. El de macOS es solo para Apple Silicon (arm64).
+Los binarios no están firmados, así que SmartScreen avisará al abrir el de Windows.
+El de Linux pide Ubuntu 24.04 o equivalente (glibc 2.39), y `libxcursor1`, `libxi6`
+y `libxkbcommon-x11-0`; si falta algo, no abre.
 
 Para publicar una versión:
 
@@ -95,4 +97,5 @@ git push origin v0.2.0
 
 ## Licencia
 
-[MIT](LICENSE).
+[MIT](LICENSE). Los ejecutables incluyen la fuente Roboto, con licencia
+[Apache 2.0](fuentes/LICENSE).
