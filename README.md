@@ -91,3 +91,7 @@ Para publicar una versión:
 git tag v0.2.0
 git push origin v0.2.0
 ```
+
+## Licencia
+
+[MIT](LICENSE).
