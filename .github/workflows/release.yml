@@ -26,7 +26,7 @@ jobs:
         include:
           - os: windows-latest
             artefacto: CalculadoraDineroCOP-windows
-            binario: dist/CalculadoraDineroCOP.exe
+            binario: dist/CalculadoraDineroCOP-instalador.exe
           - os: ubuntu-latest
             artefacto: CalculadoraDineroCOP-linux
             binario: CalculadoraDineroCOP-linux.tar.gz
@@ -43,21 +43,54 @@ jobs:
       - name: Instalar PyInstaller
         run: pip install pyinstaller
 
-      - name: Construir ejecutable (Windows y Linux)
-        if: runner.os != 'macOS'
-        run: >
-          pyinstaller --onefile --windowed --clean --noconfirm
-          --name CalculadoraDineroCOP main.py
-
-      # En macOS, --onefile junto a --windowed está deprecado: un paquete .app
-      # no puede ser un solo fichero, choca con la seguridad del sistema y
-      # PyInstaller avisa de que será un error en su versión 7. Con --onedir
-      # se obtiene el .app, que es la forma en que macOS espera una app.
-      - name: Construir paquete .app (macOS)
-        if: runner.os == 'macOS'
+      # --onedir y no --onefile: este último se descomprime en cada arranque y
+      # tarda 1 s en abrir en Windows, frente a 0,15 s. En macOS, además, es la
+      # única forma admitida de obtener un .app.
+      - name: Construir la aplicación
         run: >
           pyinstaller --onedir --windowed --clean --noconfirm
           --name CalculadoraDineroCOP main.py
+
+      # Inno Setup ya viene instalado en los runners de Windows.
+      - name: Crear el instalador (Windows)
+        if: runner.os == 'Windows'
+        run: >
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          "/DVersion=$($env:GITHUB_REF_NAME -replace '^v')" instalador.iss
+
+      # Instala, actualiza encima, abre y desinstala. Un binario --windowed que
+      # falla muestra un diálogo de error, por eso se comprueba el título.
+      - name: Probar el instalador (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\CalculadoraDineroCOP"
+          $acceso = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Calculadora de Dinero COP.lnk"
+          function Ejecutar($exe) {
+            $p = Start-Process $exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "$exe salió con código $($p.ExitCode)" }
+          }
+
+          Ejecutar dist\CalculadoraDineroCOP-instalador.exe
+          New-Item "$app\_internal\resto-version-anterior.txt" | Out-Null
+          Ejecutar dist\CalculadoraDineroCOP-instalador.exe
+          if (Test-Path "$app\_internal\resto-version-anterior.txt") { throw 'La actualización dejó restos' }
+          if (-not (Test-Path $acceso)) { throw 'Falta el acceso del menú Inicio' }
+
+          Start-Process $acceso
+          $limite = (Get-Date).AddSeconds(30)
+          do {
+            Start-Sleep -Milliseconds 200
+            $ventana = Get-Process CalculadoraDineroCOP -ErrorAction SilentlyContinue |
+              Where-Object MainWindowTitle | Select-Object -First 1
+          } until ($ventana -or (Get-Date) -gt $limite)
+          if ($ventana.MainWindowTitle -ne 'Calculadora de Dinero COP') {
+            throw "La app no abrió. Ventana: '$($ventana.MainWindowTitle)'"
+          }
+          $ventana | Stop-Process -PassThru | Wait-Process
+
+          Ejecutar "$app\unins000.exe"
+          if ((Test-Path $app) -or (Test-Path $acceso)) { throw 'La desinstalación dejó restos' }
+          'Instalar, actualizar, abrir y desinstalar: correcto'
 
       # Los assets de una release son blobs planos: no conservan el modo
       # POSIX, así que un binario subido en crudo se descarga sin permiso de
@@ -98,8 +131,8 @@ jobs:
       - name: Preparar binarios
         run: |
           mkdir -p entrega
-          mv artefactos/CalculadoraDineroCOP-windows/CalculadoraDineroCOP.exe \
-             "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-windows.exe"
+          mv artefactos/CalculadoraDineroCOP-windows/CalculadoraDineroCOP-instalador.exe \
+             "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-windows-instalador.exe"
           mv artefactos/CalculadoraDineroCOP-linux/CalculadoraDineroCOP-linux.tar.gz \
              "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-linux.tar.gz"
           mv artefactos/CalculadoraDineroCOP-macos/CalculadoraDineroCOP-macos.zip \

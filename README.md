@@ -25,6 +25,7 @@ main.py                        punto de entrada
 calculadora_dinero/logica.py   cálculo y tabla de denominaciones (sin tkinter)
 calculadora_dinero/gui.py      interfaz tkinter
 tests/                         pruebas unitarias
+instalador.iss                 instalador de Windows (Inno Setup)
 ```
 
 La lógica no importa `tkinter`, así que se puede probar y reutilizar sin
@@ -54,7 +55,14 @@ ruff check .
 
 ```bash
 pip install pyinstaller
-pyinstaller --onefile --windowed --name CalculadoraDineroCOP main.py
+pyinstaller --onedir --windowed --name CalculadoraDineroCOP main.py
+```
+
+El resultado es la carpeta `dist/CalculadoraDineroCOP`. En Windows, `instalador.iss`
+la convierte en un instalador con [Inno Setup](https://jrsoftware.org/isinfo.php) 6:
+
+```powershell
+ISCC.exe /DVersion=0.3.0 instalador.iss
 ```
 
 ## CI/CD
@@ -73,8 +81,8 @@ Formato de cada entrega:
 
 | Plataforma | Asset | Por qué |
 |---|---|---|
-| Windows | `.exe` suelto | No hay bit de ejecución que preservar |
-| Linux | `.tar.gz` | Un asset suelto se descarga sin permiso de ejecución |
+| Windows | Instalador `.exe` | Sin permisos de administrador; crea el acceso del menú Inicio y su desinstalador |
+| Linux | `.tar.gz` con una carpeta | Un asset suelto se descarga sin permiso de ejecución |
 | macOS | `.zip` con el `.app` | Es la forma en que macOS espera una aplicación |
 
 Los binarios no están firmados, así que Gatekeeper y SmartScreen avisarán al

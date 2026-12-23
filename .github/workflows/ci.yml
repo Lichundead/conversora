@@ -94,8 +94,8 @@ jobs:
       # versión, para no descubrir el fallo solo al publicar la release.
       - name: Construir ejecutable de prueba
         run: >
-          pyinstaller --onefile --windowed --clean --noconfirm
+          pyinstaller --onedir --windowed --clean --noconfirm
           --name CalculadoraDineroCOP main.py
 
       - name: Comprobar que el binario existe
-        run: test -s dist/CalculadoraDineroCOP
+        run: test -x dist/CalculadoraDineroCOP/CalculadoraDineroCOP
