@@ -68,8 +68,10 @@ ISCC.exe /DVersion=0.3.0 instalador.iss
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`): en cada pull request y en cada push a
-  `main` corre `ruff`, la suite de pruebas en Linux, Windows y macOS, y
-  comprueba que el ejecutable se puede construir. Para lanzarlo a mano sobre
+  `main` corre `ruff`, la suite de pruebas en Linux y Windows, y comprueba que
+  el ejecutable se puede construir. En macOS se prueba al llegar a `main` y antes
+  de cada release, no en los pull requests: sus máquinas pueden tardar minutos
+  en asignarse. Para lanzarlo a mano sobre
   una rama sin PR, usa el botón *Run workflow* (`workflow_dispatch`).
 - **Release** (`.github/workflows/release.yml`): al empujar una etiqueta `v*`
   ejecuta primero el workflow de CI completo y, solo si pasa, construye los

@@ -55,7 +55,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Sin macOS en los PR: sus runners pueden tardar minutos en asignarse y
+        # bloquean el resto. Se prueba al llegar a main y antes de una release.
+        os: ${{ fromJSON(github.event_name == 'pull_request'
+          && '["ubuntu-latest", "windows-latest"]'
+          || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     steps:
       - uses: actions/checkout@v7
 
