@@ -38,14 +38,17 @@ jobs:
       - name: Construir ejecutable
         run: cargo build --release --locked
 
-      # Sin consola, un fallo al arrancar no deja ningún mensaje: solo se nota
-      # en que el proceso ya no está.
+      # Sin consola, un fallo al arrancar no se ve: el proceso se cierra y ya.
+      # Por eso se recoge aquí el mensaje de error.
       - name: Comprobar que el ejecutable abre (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $app = Start-Process target/release/CalculadoraDineroCOP.exe -PassThru
-          if ($app.WaitForExit(15000)) { throw "Se cerró con código $($app.ExitCode)" }
+          $app = Start-Process target/release/CalculadoraDineroCOP.exe -PassThru -RedirectStandardError error.txt
+          if ($app.WaitForExit(15000)) {
+            Get-Content error.txt
+            throw "Se cerró con código $($app.ExitCode)"
+          }
           $app.Kill()
 
       # Los assets de una release son blobs planos: no conservan el modo
