@@ -5,10 +5,10 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use eframe::egui::{
-    Align, Align2, Color32, Context, FontData, FontDefinitions, FontFamily, FontId, Frame, Id, Key,
-    Label, Layout, Modifiers, Rect, RichText, Shape, Stroke, SurrenderFocusOn, TextBuffer,
-    TextEdit, Theme, Ui, UiBuilder, Vec2, pos2, text::CharIndex, text_selection::CCursorRange,
-    vec2,
+    Align, Align2, Button, Color32, Context, CursorIcon, FontData, FontDefinitions, FontFamily,
+    FontId, Frame, Id, Key, Label, Layout, Modifiers, Rect, RichText, Shape, Stroke, StrokeKind,
+    SurrenderFocusOn, TextBuffer, TextEdit, Theme, Ui, UiBuilder, Vec2, pos2, text::CharIndex,
+    text_edit::TextEditState, text_selection::CCursorRange, vec2,
 };
 
 use crate::logica::{DENOMINACIONES, calcular_total, es_cantidad_valida, parsear_cantidad};
@@ -157,6 +157,8 @@ impl TextBuffer for Cantidad {
 #[derive(Default)]
 pub struct Calculadora {
     cantidades: [Cantidad; DENOMINACIONES.len()],
+    /// Cantidades que «Deshacer» devolvería.
+    borrado: Option<[Cantidad; DENOMINACIONES.len()]>,
 }
 
 impl Calculadora {
@@ -308,6 +310,66 @@ impl Calculadora {
         }
     }
 
+    fn boton_limpiar(&mut self, ui: &mut Ui, caja: Rect) {
+        if self.hay_algo_escrito() {
+            self.borrado = None;
+        }
+        let modo = usize::from(ui.visuals().dark_mode);
+        let texto = if self.borrado.is_some() {
+            "Deshacer"
+        } else {
+            "Limpiar"
+        };
+        let fondo = if ui.rect_contains_pointer(caja) {
+            FILA_ACTIVA
+        } else {
+            FONDO
+        };
+        let texto = RichText::new(texto).font(negrita(15.0)).color(ACENTO[modo]);
+        let boton = Button::new(texto)
+            .fill(fondo[modo])
+            .stroke(Stroke::NONE)
+            .corner_radius(6.0)
+            .min_size(caja.size());
+        let boton = ui
+            .put(caja, boton)
+            .on_hover_cursor(CursorIcon::PointingHand);
+        let borde = if boton.has_focus() { ACENTO } else { BORDE };
+        let borde = Stroke::new(2.0, borde[modo]);
+        ui.painter()
+            .rect_stroke(caja, 6.0, borde, StrokeKind::Inside);
+        if boton.clicked() {
+            self.limpiar(ui.ctx());
+        }
+    }
+
+    fn hay_algo_escrito(&self) -> bool {
+        self.cantidades
+            .iter()
+            .any(|cantidad| !cantidad.0.is_empty())
+    }
+
+    /// Vacía las casillas o, si ya se vaciaron, devuelve lo que tenían.
+    fn limpiar(&mut self, ctx: &Context) {
+        let vaciar = self.hay_algo_escrito();
+        if vaciar {
+            self.borrado = Some(std::mem::take(&mut self.cantidades));
+        } else if let Some(borrado) = self.borrado.take() {
+            self.cantidades = borrado;
+        } else {
+            return;
+        }
+        // Se olvida el historial de cada casilla: Ctrl+Z recuperaría solo una y,
+        // al haber algo escrito, se perderían las demás.
+        for i in 0..DENOMINACIONES.len() {
+            TextEdit::store_state(ctx, id_casilla(i), TextEditState::default());
+        }
+        if vaciar {
+            self.ir_a(ctx, PRIMERA);
+        }
+        ctx.request_repaint();
+    }
+
     fn recibo(&self, ui: &mut Ui, mesa: Rect) {
         let modo = usize::from(ui.visuals().dark_mode);
         let mut papel = mesa.shrink(24.0);
@@ -405,7 +467,12 @@ impl eframe::App for Calculadora {
         self.grupo(ui, monedas, "Monedas", |nombre| {
             !nombre.starts_with("Billete de")
         });
+        // Antes que el botón: el Enter que limpia no debe avanzar de casilla.
         self.teclado(ui.ctx());
+        // En el hueco que deja la columna de monedas, que tiene una fila menos.
+        let sexta_fila = monedas.right_top() + vec2(0.0, 38.0 + 5.0 * ALTO_FILA);
+        let caja = Rect::from_min_size(sexta_fila + vec2(-104.0, 10.0), vec2(104.0, 38.0));
+        self.boton_limpiar(ui, caja);
         self.recibo(ui, mesa);
     }
 }
@@ -725,5 +792,82 @@ mod tests {
         let cuenta = ventana.get_by_label("999.999.999.999 × $100.000").rect();
         let importe = ventana.get_by_label("$99.999.999.999.900.000").rect();
         assert!(cuenta.right() < importe.left(), "{cuenta} {importe}");
+    }
+
+    #[test]
+    fn limpiar_sin_nada_escrito_no_hace_nada() {
+        let mut ventana = abrir();
+        ventana.get_by_label("Limpiar").click();
+        ventana.run();
+        ventana.get_by_label("Limpiar");
+        comprobar_total(&ventana, "$0");
+    }
+
+    #[test]
+    fn limpiar_se_puede_deshacer() {
+        let mut ventana = abrir();
+        escribir(&mut ventana, "Billete de $20.000", "7");
+        escribir(&mut ventana, "Moneda de $50", "2");
+        ventana.get_by_label("Limpiar").click();
+        ventana.run();
+        comprobar_total(&ventana, "$0");
+        assert_eq!(enfocada(&ventana), Some("Billete de $100.000"));
+
+        ventana.get_by_label("Deshacer").click();
+        ventana.run();
+        comprobar_total(&ventana, "$140.100");
+        ventana.get_by_label("Limpiar");
+    }
+
+    #[test]
+    fn limpiar_y_empezar_otra_cuenta_descarta_lo_anterior() {
+        let mut ventana = abrir();
+        escribir(&mut ventana, "Billete de $20.000", "7");
+        ventana.get_by_label("Limpiar").click();
+        ventana.run();
+        escribir(&mut ventana, "Moneda de $50", "1");
+        for boton in ["Limpiar", "Deshacer"] {
+            ventana.get_by_label(boton).click();
+            ventana.run();
+        }
+        comprobar_total(&ventana, "$50");
+    }
+
+    #[test]
+    fn limpiar_no_se_deshace_a_medias_con_ctrl_z() {
+        let mut ventana = abrir();
+        escribir(&mut ventana, "Billete de $100.000", "7");
+        // egui guarda un paso de deshacer cuando el texto lleva un rato quieto.
+        ventana.run_steps(20);
+        escribir(&mut ventana, "Moneda de $50", "2");
+        ventana.get_by_label("Limpiar").click();
+        ventana.run();
+        pulsar(&mut ventana, Modifiers::COMMAND, Key::Z);
+        comprobar_total(&ventana, "$0");
+        ventana.get_by_label("Deshacer").click();
+        ventana.run();
+        comprobar_total(&ventana, "$700.100");
+    }
+
+    #[test]
+    fn limpiar_con_el_teclado() {
+        for tecla in [Key::Enter, Key::Space] {
+            let mut ventana = abrir();
+            escribir(&mut ventana, "Billete de $100.000", "7");
+            for (_, nombre) in DENOMINACIONES.into_iter().rev() {
+                assert_eq!(enfocada(&ventana), Some(nombre));
+                pulsar(&mut ventana, Modifiers::NONE, Key::Tab);
+            }
+            assert!(ventana.get_by_label("Limpiar").is_focused());
+            pulsar(&mut ventana, Modifiers::NONE, tecla);
+            comprobar_total(&ventana, "$0");
+            assert_eq!(enfocada(&ventana), Some("Billete de $100.000"));
+
+            // Desde el botón, Tab vuelve a la primera casilla.
+            pulsar(&mut ventana, Modifiers::SHIFT, Key::Tab);
+            assert!(ventana.get_by_label("Deshacer").is_focused());
+            pulsar(&mut ventana, Modifiers::NONE, Key::Tab);
+            assert_eq!(enfocada(&ventana), Some("Billete de $100.000"));
+        }
     }
 }

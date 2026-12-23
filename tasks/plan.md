@@ -1,6 +1,6 @@
 # Plan: pasar la calculadora a Rust
 
-Estado: **en el punto de control 1**. A la tarea 2 solo le faltan comprobaciones a mano. Las tareas, con sus criterios, están en [todo.md](todo.md).
+Estado: **en el punto de control 2**. Tareas 1 a 5 hechas, a falta de comprobaciones a mano. Las tareas, con sus criterios, están en [todo.md](todo.md).
 
 ## Qué se hace
 
@@ -67,6 +67,8 @@ Las pruebas van dentro de cada módulo.
 | Caso | Hoy | En Rust |
 |---|---|---|
 | Dígitos de otros alfabetos (`٣`) | Se aceptan como 3 | Se rechazan: solo 0-9 |
+| Importes larguísimos en el recibo | La ventana se ensancha | La línea se escribe más pequeña |
+| Tecla `Esc` | No hace nada | La casilla suelta el foco; `Tab` lo devuelve a la primera |
 | Aspecto de los controles | CustomTkinter | egui, con los mismos colores y medidas |
 
 Cualquier otra diferencia que aparezca es un error.
@@ -88,7 +90,6 @@ Cualquier otra diferencia que aparezca es un error.
 |---|---|---|
 | El resultado no compensa la reescritura | Alto | Medir en el control 1 y decidir ahí si se sigue |
 | OpenGL falla en algún Windows (máquinas virtuales, escritorio remoto) | Alto | Probar el `.exe` en un Windows real en el control 3; si falla, cambiar a `wgpu` |
-| egui usa `Enter` y las flechas dentro de la casilla | Medio | Leer esas teclas antes de dibujarla y desactivar su `return_key` (tarea 3) |
 | Roboto pide repartir su licencia con el binario | Bajo | Decidir en la tarea 7 cómo acompaña a cada archivo |
 | El `.app` deja de abrir o pierde el icono | Medio | Construirlo en la tarea 7 y abrirlo descargado, no solo compilado |
 

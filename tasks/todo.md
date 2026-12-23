@@ -59,17 +59,17 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
   | Comprimido | 13 MB | 2,8 MB |
   | Hasta ver la ventana (mediana de 6) | 0,57 s | 0,25 s |
 
-- [ ] La ventana te convence visualmente.
-- [ ] **Decides tú si se sigue.** Si no, se descarta la rama y Python queda intacto.
+- [ ] La ventana te convence visualmente (pasa al punto de control 2).
+- [x] **Decides tú si se sigue.** Se sigue. Si no, se descarta la rama y Python queda intacto.
 
 ---
 
-## [ ] Tarea 3: Teclado
+## [x] Tarea 3: Teclado
 
 **Criterios**
-- [ ] `Enter` y `↓` avanzan, `↑` retrocede, en círculo: desde la última casilla se vuelve a la primera.
-- [ ] Al llegar con esas teclas queda seleccionado el contenido, y la fila activa se resalta.
-- [ ] `Tab` recorre las 11 casillas, y al abrir el foco está en la primera ($100.000).
+- [x] `Enter` y `↓` avanzan, `↑` retrocede, en círculo: desde la última casilla se vuelve a la primera.
+- [x] Al llegar con esas teclas queda seleccionado el contenido, y la fila activa se resalta.
+- [x] `Tab` recorre las 11 casillas, y al abrir el foco está en la primera ($100.000).
 
 **Verificación:** `cargo test teclado`. A mano: escribir una letra en medio de `123` no mueve el cursor ni borra nada
 
@@ -77,25 +77,25 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
 **Archivos:** `src/gui.rs`
 **Tamaño:** S
 
-## [ ] Tarea 4: Recibo
+## [x] Tarea 4: Recibo
 
 **Criterios**
-- [ ] Muestra solo lo contado, de mayor a menor (`23 × $50.000` → `$1.150.000`), y el aviso si no hay nada.
-- [ ] La ventana no crece al llenarlo; si falta alto (400 × 400) se recorta la lista, nunca el total.
-- [ ] El total máximo (24 caracteres con puntos y `$`) cabe en el ancho del papel, y el borde inferior es dentado.
+- [x] Muestra solo lo contado, de mayor a menor (`23 × $50.000` → `$1.150.000`), y el aviso si no hay nada.
+- [x] La ventana no crece al llenarlo; si falta alto (400 × 400) se recorta la lista, nunca el total.
+- [x] El total máximo (24 caracteres con puntos y `$`) cabe en el ancho del papel, y el borde inferior es dentado.
 
-**Verificación:** `cargo test recibo`, y comparar con la versión de Python con las 11 líneas llenas
+**Verificación:** `cargo test recibo`. Pendiente: comparar con la versión de Python con las 11 líneas llenas
 
 **Depende de:** 2
 **Archivos:** `src/gui.rs`
 **Tamaño:** M
 
-## [ ] Tarea 5: Limpiar y Deshacer
+## [x] Tarea 5: Limpiar y Deshacer
 
 **Criterios**
-- [ ] «Limpiar» vacía todo, lleva el foco a la primera casilla y pasa a «Deshacer», que devuelve las cantidades.
-- [ ] Escribir después de limpiar descarta lo guardado; sin nada escrito, el botón no hace nada.
-- [ ] Es la última parada de `Tab` y responde a `Enter` y a espacio.
+- [x] «Limpiar» vacía todo, lleva el foco a la primera casilla y pasa a «Deshacer», que devuelve las cantidades.
+- [x] Escribir después de limpiar descarta lo guardado; sin nada escrito, el botón no hace nada.
+- [x] Es la última parada de `Tab` y responde a `Enter` y a espacio.
 
 **Verificación:** `cargo test limpiar`
 
@@ -105,8 +105,8 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
 
 ## Punto de control 2: misma aplicación
 
-- [ ] Cada prueba de `test_gui.py` tiene equivalente en Rust, o una razón escrita para no tenerlo.
-- [ ] Revisión tuya con las dos versiones abiertas.
+- [x] Cada prueba de `test_gui.py` tiene equivalente en Rust, salvo una: que la ventana no crezca al llenar el recibo. En Rust nada cambia su tamaño, así que se prueba que las 11 líneas caben.
+- [ ] Revisión tuya con las dos versiones abiertas, en claro y en oscuro.
 
 ---
 
