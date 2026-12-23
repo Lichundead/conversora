@@ -1,9 +1,9 @@
 // Icono y datos de versión del .exe; la versión sale de Cargo.toml.
 fn main() {
-    println!("cargo::rerun-if-changed=calculadora_dinero/icono.ico");
+    println!("cargo::rerun-if-changed=iconos/icono.ico");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         winresource::WindowsResource::new()
-            .set_icon("calculadora_dinero/icono.ico")
+            .set_icon("iconos/icono.ico")
             .set("ProductName", "Calculadora de Dinero COP")
             .set("FileDescription", "Calculadora de Dinero COP")
             .compile()

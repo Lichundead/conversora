@@ -7,9 +7,8 @@ mod logica;
 use eframe::egui::ViewportBuilder;
 
 fn main() -> eframe::Result {
-    let icono =
-        eframe::icon_data::from_png_bytes(include_bytes!("../calculadora_dinero/icono.png"))
-            .expect("el icono incluido es un PNG válido");
+    let icono = eframe::icon_data::from_png_bytes(include_bytes!("../iconos/icono.png"))
+        .expect("el icono incluido es un PNG válido");
     let opciones = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_inner_size(gui::MEDIDAS)

@@ -9,58 +9,50 @@ al instante.
 
 ## Requisitos
 
-- [uv](https://docs.astral.sh/uv/). Crea `.venv` con la versión de Python de
-  `.python-version` (la descarga si falta) y las dependencias de `uv.lock`.
-- La interfaz usa [CustomTkinter](https://customtkinter.tomschimansky.com/); el
-  cálculo, solo la biblioteca estándar.
+[Rust](https://www.rust-lang.org/tools/install) 1.95 o posterior. La interfaz usa
+[egui](https://github.com/emilk/egui).
 
 ## Ejecutar
 
 ```bash
-uv run main.py
+cargo run --release
 ```
 
 Con el teclado, `Enter`, `Tab` o `↓` pasan a la casilla siguiente y `↑` vuelve a la
-anterior. Los colores claros u oscuros siguen los del sistema.
+anterior. En Windows, los colores claros u oscuros siguen los del sistema; en Linux
+la ventana es siempre oscura.
 
 ## Estructura
 
 ```
-main.py                        punto de entrada
-calculadora_dinero/logica.py   cálculo y tabla de denominaciones (sin tkinter)
-calculadora_dinero/gui.py      interfaz (CustomTkinter)
-tests/                         pruebas unitarias
+src/main.rs     ventana e icono
+src/logica.rs   cálculo y tabla de denominaciones (sin interfaz)
+src/gui.rs      interfaz
+build.rs        icono y versión del .exe
+fuentes/        Roboto
+iconos/         icono de la aplicación
 ```
-
-La lógica no importa `tkinter`, así que se puede probar y reutilizar sin
-interfaz gráfica.
 
 ## Pruebas
 
 ```bash
-uv run python -m unittest discover -s tests -t . -v
+cargo test --locked
 ```
 
-Las pruebas de `tests/test_gui.py` necesitan un display; si no hay, se saltan
-solas. Para forzarlas en Linux sin escritorio:
-
-```bash
-xvfb-run -a uv run python -m unittest discover -s tests -t . -v
-```
+Van dentro de cada módulo. Las de la interfaz la dibujan en memoria, así que no
+necesitan pantalla.
 
 ## Lint
 
 ```bash
-uv run ruff check .
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
 ```
 
 ## Empaquetar un ejecutable
 
-Los ejecutables que se publican salen de la versión en Rust (`src/`), con Rust 1.95
-o posterior:
-
 ```bash
-cargo build --release
+cargo build --release --locked
 ```
 
 El resultado queda en `target/release/`.
@@ -68,8 +60,8 @@ El resultado queda en `target/release/`.
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`): en cada pull request y en cada push a
-  `main` corre `ruff`, la suite de pruebas en Linux y Windows, y
-  comprueba que el ejecutable se puede construir. Para lanzarlo a mano sobre
+  `main` corre `rustfmt` y `clippy`, las pruebas en Linux y Windows, y
+  comprueba que el binario de Linux se construye y se abre. Para lanzarlo a mano sobre
   una rama sin PR, usa el botón *Run workflow* (`workflow_dispatch`).
 - **Release** (`.github/workflows/release.yml`): al empujar una etiqueta `v*`
   ejecuta primero el workflow de CI completo y, solo si pasa, construye los

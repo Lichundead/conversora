@@ -11,8 +11,6 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-Y, hasta la tarea 8, también la suite de Python.
-
 ---
 
 ## [x] Tarea 1: Lógica en Rust
@@ -134,7 +132,7 @@ marcan al ver los archivos de GitHub.
 
 **Criterios**
 - [ ] Mismos nombres y formatos: `.exe` suelto y `.tar.gz` para Linux.
-- [ ] El `.exe` lleva su icono y no abre una consola.
+- [ ] El `.exe` lleva su icono, no abre una consola y se abre en la máquina de Windows de GitHub.
 - [ ] La versión sale de `Cargo.toml`.
 - [x] El README dice qué necesita en Linux: glibc 2.39, `libxcursor1`, `libxi6` y `libxkbcommon-x11-0`.
 
@@ -153,10 +151,12 @@ marcan al ver los archivos de GitHub.
 
 ## [ ] Tarea 8: Retirar Python
 
+Escrita; no se fusiona hasta pasar el punto de control 3.
+
 **Criterios**
-- [ ] Se borran `main.py`, `calculadora_dinero/*.py`, `tests/`, `pyproject.toml`, `uv.lock` y `.python-version`; los iconos pasan a `iconos/`.
-- [ ] `ci.yml` se queda sin los trabajos de Python, y `release.yml` sigue construyendo los dos archivos.
-- [ ] El README explica cómo ejecutar, probar y empaquetar con `cargo`.
+- [x] Se borran `main.py`, `calculadora_dinero/*.py`, `tests/`, `pyproject.toml`, `uv.lock` y `.python-version`; los iconos pasan a `iconos/`.
+- [x] `ci.yml` se queda sin los trabajos de Python, y `release.yml` sigue construyendo los dos archivos.
+- [x] El README explica cómo ejecutar, probar y empaquetar con `cargo`.
 
 **Verificación:** `git grep -niE 'python|pyinstaller|tkinter|uv run'` no devuelve nada fuera de `tasks/`, y la CI pasa
 
