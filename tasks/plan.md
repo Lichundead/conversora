@@ -94,6 +94,23 @@ Cualquier otra diferencia que aparezca es un error.
 | OpenGL falla en algún Windows (máquinas virtuales, escritorio remoto) | Alto | El 2026-12-23 el `.exe` se cerró al abrirse en la máquina de GitHub, probablemente por esto. Windows pasa a `wgpu` con DirectX 12; falta verlo abrir ahí y en un Windows real |
 | Roboto pide repartir su licencia con el binario | Bajo | Se adjunta a la release como `Roboto-LICENSE.txt` |
 
+## Rendimiento en equipos modestos
+
+Medido el 2026-12-23 en Linux con 1 núcleo, 1 GB de RAM y sin tarjeta gráfica (contenedor en
+un Apple M5; un procesador viejo tardará bastante más). El 99 % del gasto es dibujar píxeles;
+el código de la calculadora no llega al 1 %.
+
+| Idea | Antes → después | Resultado |
+|---|---|---|
+| Cursor sin parpadeo | En reposo, 6 % → 0,01 % del núcleo | Se queda |
+| Fondo con `clear_color`, no con un rectángulo | 7,4 → 4,7 ms por fotograma | Se queda |
+| Sombra del recibo solo en modo claro | 7,4 → 6,4 ms por fotograma | Se queda |
+| Las tres juntas | 7,4 → 3,7 ms por fotograma | Antes del rediseño eran 5,7 |
+| Quitar el difuminado (`dithering`) | 4,7 → 4,5 ms por fotograma | Descartada: apenas suma |
+| `MemoryHints::MemoryUsage` en wgpu | Reserva 64 → 12 MB; en uso, 99 MB igual | Descartada; probada con Vulkan, no en Windows |
+
+La memoria en uso va de 76 a 102 MB. Cada tecla provoca 3 o 4 fotogramas: lo decide egui.
+
 ## Preguntas abiertas
 
 1. **¿Qué buscas con el cambio?** Si es aprender Rust o distribuir algo más ligero, el plan

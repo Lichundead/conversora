@@ -7,8 +7,8 @@ use std::sync::Arc;
 use eframe::egui::{
     Align, Align2, Button, Color32, Context, CursorIcon, FontData, FontDefinitions, FontFamily,
     FontId, Frame, Id, Key, Label, Layout, Modifiers, Painter, Pos2, Rect, RichText, Shadow, Shape,
-    Stroke, StrokeKind, SurrenderFocusOn, TextBuffer, TextEdit, Theme, Ui, UiBuilder, Vec2, pos2,
-    text::CharIndex, text_edit::TextEditState, text_selection::CCursorRange, vec2,
+    Stroke, StrokeKind, SurrenderFocusOn, TextBuffer, TextEdit, Theme, Ui, UiBuilder, Vec2,
+    Visuals, pos2, text::CharIndex, text_edit::TextEditState, text_selection::CCursorRange, vec2,
 };
 
 use crate::logica::{DENOMINACIONES, calcular_total, es_cantidad_valida, parsear_cantidad};
@@ -216,7 +216,10 @@ impl Calculadora {
         ctx.options_mut(|o| o.input_options.surrender_focus_on = SurrenderFocusOn::Never);
         for (tema, texto) in [Theme::Light, Theme::Dark].into_iter().zip(TEXTO) {
             ctx.style_mut_of(tema, |estilo| {
-                estilo.visuals.text_cursor.stroke.color = texto
+                estilo.visuals.text_cursor.stroke.color = texto;
+                // Parpadear obliga a redibujar sin parar: sin tarjeta gráfica gasta
+                // procesador aunque nadie toque la ventana.
+                estilo.visuals.text_cursor.blink = false;
             });
         }
         let calculadora = Self::default();
@@ -424,13 +427,16 @@ impl Calculadora {
         let mut papel = mesa.shrink(24.0);
         papel.max.y -= ALTO_DIENTE;
         ui.painter().rect_filled(mesa, 0.0, MESA[modo]);
-        let sombra = Shadow {
-            offset: [0, 3],
-            blur: 18,
-            spread: 0,
-            color: Color32::from_black_alpha(45),
-        };
-        ui.painter().add(sombra.as_shape(papel, 0.0));
+        // En oscuro no se vería, y dibujarla cuesta.
+        if !ui.visuals().dark_mode {
+            let sombra = Shadow {
+                offset: [0, 3],
+                blur: 18,
+                spread: 0,
+                color: Color32::from_black_alpha(45),
+            };
+            ui.painter().add(sombra.as_shape(papel, 0.0));
+        }
         ui.painter().rect_filled(papel, 0.0, PAPEL[modo]);
         // Borde dentado de papel cortado. Cada diente empieza un píxel por
         // encima para que no se note la unión con el papel.
@@ -509,10 +515,14 @@ impl Calculadora {
 }
 
 impl eframe::App for Calculadora {
+    /// El fondo va aquí y no como un rectángulo: sin tarjeta gráfica, pintar la
+    /// ventana entera era lo más caro de cada fotograma.
+    fn clear_color(&self, visuals: &Visuals) -> [f32; 4] {
+        FONDO[usize::from(visuals.dark_mode)].to_normalized_gamma_f32()
+    }
+
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
-        let modo = usize::from(ui.visuals().dark_mode);
         let ventana = ui.max_rect();
-        ui.painter().rect_filled(ventana, 0.0, FONDO[modo]);
         let (planilla, mesa) = ventana.split_left_right_at_x(ventana.right() - ANCHO_MESA);
         let ancho = 2.0 * ANCHO_GRUPO + HUECO_GRUPOS;
         let billetes = Rect::from_min_size(
@@ -851,6 +861,16 @@ mod tests {
         let cuenta = ventana.get_by_label("999.999.999.999 × $100.000").rect();
         let importe = ventana.get_by_label("$99.999.999.999.900.000").rect();
         assert!(cuenta.right() < importe.left(), "{cuenta} {importe}");
+    }
+
+    #[test]
+    fn el_cursor_no_parpadea() {
+        // Sin `abrir`: el arnés de pruebas ya apaga el parpadeo por su cuenta.
+        let ctx = Context::default();
+        Calculadora::new(&ctx);
+        for tema in [Theme::Light, Theme::Dark] {
+            assert!(!ctx.style_of(tema).visuals.text_cursor.blink);
+        }
     }
 
     #[test]
