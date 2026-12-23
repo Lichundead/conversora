@@ -18,6 +18,16 @@ al instante.
 python main.py
 ```
 
+## Entorno de desarrollo
+
+Con [uv](https://docs.astral.sh/uv/), que crea `.venv` con la versión de Python
+de `.python-version` (la descarga si falta) y las herramientas de `uv.lock`:
+
+```bash
+uv sync
+uv run main.py
+```
+
 ## Estructura
 
 ```
@@ -33,28 +43,26 @@ interfaz gráfica.
 ## Pruebas
 
 ```bash
-python -m unittest discover -s tests -t . -v
+uv run python -m unittest discover -s tests -t . -v
 ```
 
 Las pruebas de `tests/test_gui.py` necesitan un display; si no hay, se saltan
 solas. Para forzarlas en Linux sin escritorio:
 
 ```bash
-xvfb-run -a python -m unittest discover -s tests -t . -v
+xvfb-run -a uv run python -m unittest discover -s tests -t . -v
 ```
 
 ## Lint
 
 ```bash
-pip install -r requirements-dev.txt
-ruff check .
+uv run ruff check .
 ```
 
 ## Empaquetar un ejecutable
 
 ```bash
-pip install pyinstaller
-pyinstaller --onefile --windowed --name CalculadoraDineroCOP main.py
+uv run pyinstaller --onefile --windowed --name CalculadoraDineroCOP main.py
 ```
 
 ## CI/CD

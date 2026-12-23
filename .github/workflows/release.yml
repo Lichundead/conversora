@@ -38,15 +38,14 @@ jobs:
 
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version-file: .python-version
 
-      - name: Instalar PyInstaller
-        run: pip install pyinstaller
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Construir ejecutable (Windows y Linux)
         if: runner.os != 'macOS'
         run: >
-          pyinstaller --onefile --windowed --clean --noconfirm
+          uv run --locked pyinstaller --onefile --windowed --clean --noconfirm
           --name CalculadoraDineroCOP main.py
 
       # En macOS, --onefile junto a --windowed está deprecado: un paquete .app
@@ -56,7 +55,7 @@ jobs:
       - name: Construir paquete .app (macOS)
         if: runner.os == 'macOS'
         run: >
-          pyinstaller --onedir --windowed --clean --noconfirm
+          uv run --locked pyinstaller --onedir --windowed --clean --noconfirm
           --name CalculadoraDineroCOP main.py
 
       # Los assets de una release son blobs planos: no conservan el modo

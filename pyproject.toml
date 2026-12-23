@@ -18,3 +18,9 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E402"]
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.22.3",
+    "ruff==0.14.2",
+]
