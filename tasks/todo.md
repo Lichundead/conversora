@@ -117,8 +117,8 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
 Añadir los trabajos de Rust a `ci.yml` sin quitar los de Python.
 
 **Criterios**
-- [x] Formato y clippy en Linux; pruebas en Linux y Windows. macOS se quitó, también para Python:
-  los runners arm64 de GitHub tardan o no llegan. Se prueba en un Mac antes de cada release.
+- [x] Formato y clippy en Linux; pruebas en Linux y Windows. macOS se quitó: ya no se
+  prueba ni se publica nada para ese sistema.
 - [x] El binario de release se abre bajo Xvfb y sigue vivo a los 15 s, como el control actual.
 
 **Verificación:** el PR queda en verde
@@ -129,11 +129,11 @@ Añadir los trabajos de Rust a `ci.yml` sin quitar los de Python.
 
 ## [ ] Tarea 7: Empaquetado y release
 
-Cambiar PyInstaller por `cargo build --release`, y `cargo-bundle` para el `.app`.
+Cambiar PyInstaller por `cargo build --release`.
 
 **Criterios**
-- [ ] Mismos nombres y formatos: `.exe` suelto, `.tar.gz` para Linux y `.zip` con el `.app`.
-- [ ] El `.exe` y el `.app` llevan su icono, y en Windows no se abre una consola.
+- [ ] Mismos nombres y formatos: `.exe` suelto y `.tar.gz` para Linux.
+- [ ] El `.exe` lleva su icono y no abre una consola.
 - [ ] La versión sale de `Cargo.toml`.
 - [ ] El README dice qué necesita en Linux: `libxcursor1`, `libxi6` y `libxkbcommon-x11-0`. Sin una de ellas no abre.
 
@@ -145,7 +145,7 @@ Cambiar PyInstaller por `cargo build --release`, y `cargo-bundle` para el `.app`
 
 ## Punto de control 3: antes de borrar Python
 
-- [ ] Los tres archivos descargados se abren en un equipo real de cada sistema, sobre todo en Windows.
+- [ ] Los dos archivos descargados se abren en un equipo real de cada sistema, sobre todo en Windows.
 - [ ] **Apruebas borrar la versión de Python.**
 
 ---
@@ -154,7 +154,7 @@ Cambiar PyInstaller por `cargo build --release`, y `cargo-bundle` para el `.app`
 
 **Criterios**
 - [ ] Se borran `main.py`, `calculadora_dinero/*.py`, `tests/`, `pyproject.toml`, `uv.lock` y `.python-version`; los iconos pasan a `iconos/`.
-- [ ] `ci.yml` se queda sin los trabajos de Python, y `release.yml` sigue construyendo los tres archivos.
+- [ ] `ci.yml` se queda sin los trabajos de Python, y `release.yml` sigue construyendo los dos archivos.
 - [ ] El README explica cómo ejecutar, probar y empaquetar con `cargo`.
 
 **Verificación:** `git grep -niE 'python|pyinstaller|tkinter|uv run'` no devuelve nada fuera de `tasks/`, y la CI pasa
