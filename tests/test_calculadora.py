@@ -38,44 +38,27 @@ class TestParsearCantidad(unittest.TestCase):
 class TestCalcularTotal(unittest.TestCase):
 
     def test_basico(self):
-        entradas = {
-            "m50":  (50,  "2"),
-            "m100": (100, "1"),
-            "m200": (200, "0"),
-        }
-        self.assertEqual(logica.calcular_total(entradas), 200)
+        self.assertEqual(logica.calcular_total({50: "2", 100: "1", 200: "0"}), 200)
 
     def test_entradas_vacias(self):
-        entradas = {
-            "m50":  (50,  ""),
-            "m100": (100, ""),
-        }
-        self.assertEqual(logica.calcular_total(entradas), 0)
+        self.assertEqual(logica.calcular_total({50: "", 100: ""}), 0)
 
     def test_entrada_invalida_ignorada(self):
-        entradas = {
-            "m50":  (50,  "abc"),
-            "m100": (100, "2"),
-        }
-        self.assertEqual(logica.calcular_total(entradas), 200)
+        self.assertEqual(logica.calcular_total({50: "abc", 100: "2"}), 200)
 
     def test_cantidad_negativa_ignorada(self):
         # El validate de la GUI bloquea negativos, pero logica también los trata como 0.
-        self.assertEqual(logica.calcular_total({"m100": (100, "-3")}), 0)
+        self.assertEqual(logica.calcular_total({100: "-3"}), 0)
 
     def test_diccionario_vacio(self):
         self.assertEqual(logica.calcular_total({}), 0)
 
     def test_billete_grande(self):
-        self.assertEqual(logica.calcular_total({"b100k": (100000, "5")}), 500000)
+        self.assertEqual(logica.calcular_total({100000: "5"}), 500000)
 
     def test_todas_las_denominaciones(self):
-        entradas = {
-            idf: (valor, "1")
-            for valor, _nombre, idf in logica.DENOMINACIONES
-        }
-        esperado = sum(valor for valor, _n, _i in logica.DENOMINACIONES)
-        self.assertEqual(logica.calcular_total(entradas), esperado)
+        cantidades = {valor: "1" for valor, _nombre in logica.DENOMINACIONES}
+        self.assertEqual(logica.calcular_total(cantidades), sum(cantidades))
 
 
 if __name__ == '__main__':

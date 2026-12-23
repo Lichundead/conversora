@@ -9,7 +9,7 @@ class CalculadoraDineroCOP:
     def __init__(self, root):
         self.root = root
 
-        # identificador -> (valor_denominacion, StringVar)
+        # valor_denominacion -> StringVar
         self.entries = {}
 
         self.root.title("Calculadora de Dinero COP")
@@ -20,9 +20,8 @@ class CalculadoraDineroCOP:
         self._mostrar_total()
 
     def _validate_input(self, P):
-        return P == "" or (
-            P.isdecimal() and len(P) <= logica.LONGITUD_MAXIMA_CANTIDAD
-        )
+        # Solo espacios también vale: si no, no se podría borrar el 12 de " 12 ".
+        return not P.strip() or logica.es_cantidad_valida(P)
 
     def _crear_interfaz(self):
         main_frame = ttk.Frame(self.root, padding=20)
@@ -40,7 +39,7 @@ class CalculadoraDineroCOP:
             row=0, column=1, padx=10, pady=10, sticky="w"
         )
 
-        for i, (valor, nombre, identificador) in enumerate(logica.DENOMINACIONES, start=1):
+        for i, (valor, nombre) in enumerate(logica.DENOMINACIONES, start=1):
             ttk.Label(main_frame, text=nombre, font=('Arial', 12)).grid(
                 row=i, column=0, sticky="w", padx=10, pady=8
             )
@@ -61,7 +60,7 @@ class CalculadoraDineroCOP:
             # cambios programáticos; <KeyRelease> solo cubría el teclado.
             variable.trace_add('write', lambda *_args: self._mostrar_total())
 
-            self.entries[identificador] = (valor, variable)
+            self.entries[valor] = variable
 
         self.resultado_label = ttk.Label(main_frame, font=('Arial', 18, 'bold'))
         self.resultado_label.grid(
@@ -73,9 +72,9 @@ class CalculadoraDineroCOP:
 
     def _mostrar_total(self):
         total = logica.calcular_total(
-            {idf: (valor, variable.get()) for idf, (valor, variable) in self.entries.items()}
+            {valor: variable.get() for valor, variable in self.entries.items()}
         )
         self.resultado_label.config(
-            text=f"TOTAL: ${total:,.0f} COP".replace(',', '.'),
+            text=f"TOTAL: ${total:,} COP".replace(',', '.'),
             foreground="dark green",
         )

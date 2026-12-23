@@ -36,9 +36,8 @@ class TestCalculadoraDineroCOP(unittest.TestCase):
     def tearDown(self):
         self.root.destroy()
 
-    def _escribir(self, identificador, texto):
-        _valor, variable = self.app.entries[identificador]
-        variable.set(texto)
+    def _escribir(self, valor, texto):
+        self.app.entries[valor].set(texto)
 
     def _total_en_pantalla(self):
         return self.app.resultado_label.cget('text')
@@ -47,24 +46,34 @@ class TestCalculadoraDineroCOP(unittest.TestCase):
         self.assertEqual(self._total_en_pantalla(), "TOTAL: $0 COP")
 
     def test_una_casilla_actualiza_el_total(self):
-        self._escribir("b10k", "3")
+        self._escribir(10000, "3")
         self.assertEqual(self._total_en_pantalla(), "TOTAL: $30.000 COP")
 
     def test_varias_casillas_se_suman(self):
-        self._escribir("b10k", "2")
-        self._escribir("m500", "4")
+        self._escribir(10000, "2")
+        self._escribir(500, "4")
         self.assertEqual(self._total_en_pantalla(), "TOTAL: $22.000 COP")
 
     def test_corregir_una_casilla_no_acumula(self):
-        self._escribir("b1k", "5")
-        self._escribir("b1k", "50")
-        self._escribir("b1k", "5")
+        self._escribir(1000, "5")
+        self._escribir(1000, "50")
+        self._escribir(1000, "5")
         self.assertEqual(self._total_en_pantalla(), "TOTAL: $5.000 COP")
 
     def test_borrar_vuelve_a_cero(self):
-        self._escribir("b20k", "7")
-        self._escribir("b20k", "")
+        self._escribir(20000, "7")
+        self._escribir(20000, "")
         self.assertEqual(self._total_en_pantalla(), "TOTAL: $0 COP")
+
+    def test_total_enorme_no_pierde_precision(self):
+        # Por encima de 2**53 un formato de float redondearía los últimos pesos.
+        self._escribir(100000, "9" * 12)
+        self._escribir(50, "1")
+        self.assertEqual(self._total_en_pantalla(), "TOTAL: $99.999.999.999.900.050 COP")
+
+    def test_validador_tolera_espacios(self):
+        self.assertTrue(self.app._validate_input(" 12 "))
+        self.assertTrue(self.app._validate_input("  "))
 
     def test_validador_rechaza_lo_que_no_sea_digito(self):
         self.assertTrue(self.app._validate_input(""))
