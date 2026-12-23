@@ -129,18 +129,19 @@ Añadir los trabajos de Rust a `ci.yml` sin quitar los de Python.
 
 ## [ ] Tarea 7: Empaquetado y release
 
-Cambiar PyInstaller por `cargo build --release`.
+Cambiar PyInstaller por `cargo build --release`. Escrito y ensayado en local; los criterios se
+marcan al ver los archivos de GitHub.
 
 **Criterios**
 - [ ] Mismos nombres y formatos: `.exe` suelto y `.tar.gz` para Linux.
 - [ ] El `.exe` lleva su icono y no abre una consola.
 - [ ] La versión sale de `Cargo.toml`.
-- [ ] El README dice qué necesita en Linux: `libxcursor1`, `libxi6` y `libxkbcommon-x11-0`. Sin una de ellas no abre.
+- [x] El README dice qué necesita en Linux: glibc 2.39, `libxcursor1`, `libxi6` y `libxkbcommon-x11-0`.
 
 **Verificación:** lanzar `release.yml` a mano sobre la rama; sin etiqueta construye los archivos y no publica
 
 **Depende de:** 6
-**Archivos:** `.github/workflows/release.yml`, `Cargo.toml`, `build.rs`, `README.md`
+**Archivos:** `.github/workflows/release.yml`, `Cargo.toml`, `build.rs`, `.cargo/config.toml`, `README.md`
 **Tamaño:** M
 
 ## Punto de control 3: antes de borrar Python

@@ -56,11 +56,14 @@ uv run ruff check .
 
 ## Empaquetar un ejecutable
 
+Los ejecutables que se publican salen de la versión en Rust (`src/`), con Rust 1.95
+o posterior:
+
 ```bash
-uv run pyinstaller --onefile --windowed \
-  --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero" \
-  --name CalculadoraDineroCOP main.py
+cargo build --release
 ```
+
+El resultado queda en `target/release/`.
 
 ## CI/CD
 
@@ -82,6 +85,8 @@ Formato de cada entrega:
 | Linux | `.tar.gz` | Un asset suelto se descarga sin permiso de ejecución |
 
 Los binarios no están firmados, así que SmartScreen avisará al abrir el de Windows.
+El de Linux pide Ubuntu 24.04 o equivalente (glibc 2.39), y `libxcursor1`, `libxi6`
+y `libxkbcommon-x11-0`; si falta algo, no abre.
 
 Para publicar una versión:
 
@@ -92,4 +97,5 @@ git push origin v0.2.0
 
 ## Licencia
 
-[MIT](LICENSE).
+[MIT](LICENSE). Los ejecutables incluyen la fuente Roboto, con licencia
+[Apache 2.0](fuentes/LICENSE).

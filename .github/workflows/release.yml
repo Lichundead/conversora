@@ -26,25 +26,27 @@ jobs:
         include:
           - os: windows-latest
             artefacto: CalculadoraDineroCOP-windows
-            binario: dist/CalculadoraDineroCOP.exe
-          - os: ubuntu-latest
+            binario: target/release/CalculadoraDineroCOP.exe
+          # El binario exige la glibc del sistema donde se construye, o una más
+          # nueva: hecho en ubuntu-latest no abriría en Ubuntu 24.04.
+          - os: ubuntu-24.04
             artefacto: CalculadoraDineroCOP-linux
             binario: CalculadoraDineroCOP-linux.tar.gz
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
-
-      - uses: astral-sh/setup-uv@v10.4.2
-
       - name: Construir ejecutable
-        run: >
-          uv run --locked pyinstaller --onefile --windowed --clean --noconfirm
-          --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero"
-          --icon calculadora_dinero/icono.ico
-          --name CalculadoraDineroCOP main.py
+        run: cargo build --release --locked
+
+      # Sin consola, un fallo al arrancar no deja ningún mensaje: solo se nota
+      # en que el proceso ya no está.
+      - name: Comprobar que el ejecutable abre (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Start-Process target/release/CalculadoraDineroCOP.exe -PassThru
+          if ($app.WaitForExit(15000)) { throw "Se cerró con código $($app.ExitCode)" }
+          $app.Kill()
 
       # Los assets de una release son blobs planos: no conservan el modo
       # POSIX, así que un binario subido en crudo se descarga sin permiso de
@@ -52,7 +54,7 @@ jobs:
       # pero en Linux hay que empaquetar.
       - name: Empaquetar para distribución (Linux)
         if: runner.os == 'Linux'
-        run: tar -czf CalculadoraDineroCOP-linux.tar.gz -C dist CalculadoraDineroCOP
+        run: tar -czf CalculadoraDineroCOP-linux.tar.gz -C target/release CalculadoraDineroCOP
 
       - uses: actions/upload-artifact@v7
         with:
@@ -74,7 +76,8 @@ jobs:
           path: artefactos
 
       # Un binario por plataforma con el mismo nombre: los renombramos antes
-      # de adjuntarlos para que la release no tenga colisiones.
+      # de adjuntarlos para que la release no tenga colisiones. La licencia de
+      # Roboto tiene que acompañarlos, porque la fuente va dentro.
       - name: Preparar binarios
         run: |
           mkdir -p entrega
@@ -82,6 +85,7 @@ jobs:
              "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-windows.exe"
           mv artefactos/CalculadoraDineroCOP-linux/CalculadoraDineroCOP-linux.tar.gz \
              "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-linux.tar.gz"
+          cp fuentes/LICENSE entrega/Roboto-LICENSE.txt
           ls -la entrega
 
       - name: Crear la release en GitHub

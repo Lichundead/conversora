@@ -1,6 +1,6 @@
 # Plan: pasar la calculadora a Rust
 
-Estado: **tareas 1 a 6 hechas**, a falta de las comprobaciones a mano del punto de control 2 y del tema claro en Linux. Las tareas, con sus criterios, están en [todo.md](todo.md).
+Estado: **tarea 7 escrita, falta construirla en GitHub**. Tareas 1 a 6 hechas, a falta de las comprobaciones a mano del punto de control 2 y del tema claro en Linux. Las tareas, con sus criterios, están en [todo.md](todo.md).
 
 ## Qué se hace
 
@@ -91,7 +91,7 @@ Cualquier otra diferencia que aparezca es un error.
 |---|---|---|
 | El resultado no compensa la reescritura | Alto | Medir en el control 1 y decidir ahí si se sigue |
 | OpenGL falla en algún Windows (máquinas virtuales, escritorio remoto) | Alto | Probar el `.exe` en un Windows real en el control 3; si falla, cambiar a `wgpu` |
-| Roboto pide repartir su licencia con el binario | Bajo | Decidir en la tarea 7 cómo acompaña a cada archivo |
+| Roboto pide repartir su licencia con el binario | Bajo | Se adjunta a la release como `Roboto-LICENSE.txt` |
 
 ## Preguntas abiertas
 
