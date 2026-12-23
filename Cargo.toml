@@ -25,6 +25,9 @@ eframe = { version = "0.38.1", default-features = false, features = [
 [target.'cfg(windows)'.dependencies]
 eframe = { version = "0.38.1", default-features = false, features = ["wgpu_no_default_features"] }
 wgpu = { version = "30.0", default-features = false, features = ["dx12"] }
+# TEMPORAL: tiempos del arranque (src/tiempos.rs).
+profiling = { version = "1.0", features = ["profile-with-tracing"] }
+tracing = "0.1"
 
 # En los demás, OpenGL: pesa menos que wgpu.
 [target.'cfg(not(windows))'.dependencies]

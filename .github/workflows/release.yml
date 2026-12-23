@@ -52,6 +52,7 @@ jobs:
             throw "Se cerró con código $($app.ExitCode)"
           }
           $app.Kill()
+          Get-Content target/release/CalculadoraDineroCOP.tiempos.txt
 
       # Los assets de una release son blobs planos: no conservan el modo
       # POSIX, así que un binario subido en crudo se descarga sin permiso de

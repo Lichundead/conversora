@@ -3,10 +3,14 @@
 
 mod gui;
 mod logica;
+#[cfg(windows)]
+mod tiempos;
 
 use eframe::egui::ViewportBuilder;
 
 fn main() -> eframe::Result {
+    #[cfg(windows)]
+    tiempos::empezar();
     let icono = eframe::icon_data::from_png_bytes(include_bytes!("../iconos/icono.png"))
         .expect("el icono incluido es un PNG válido");
     let opciones = eframe::NativeOptions {
@@ -21,7 +25,11 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Calculadora de Dinero COP",
         opciones,
-        Box::new(|cc| Ok(Box::new(gui::Calculadora::new(&cc.egui_ctx)))),
+        Box::new(|cc| {
+            #[cfg(windows)]
+            tiempos::graficas(cc);
+            Ok(Box::new(gui::Calculadora::new(&cc.egui_ctx)))
+        }),
     )
 }
 
