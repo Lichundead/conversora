@@ -29,6 +29,8 @@ src/main.rs     ventana e icono
 src/logica.rs   cálculo y tabla de denominaciones (sin interfaz)
 src/gui.rs      interfaz
 build.rs        icono y versión del .exe
+about.toml      licencias de dependencias que se aceptan
+about.hbs       plantilla de LICENCIAS.txt
 fuentes/        Roboto
 iconos/         icono de la aplicación
 ```
@@ -90,4 +92,6 @@ git push origin v0.2.0
 ## Licencia
 
 [MIT](LICENSE). Los ejecutables incluyen la fuente Roboto, con licencia
-[Apache 2.0](fuentes/LICENSE).
+[Apache 2.0](fuentes/LICENSE), y bibliotecas de terceros. Cada release adjunta todas
+las licencias en `LICENCIAS.txt`, que se genera con
+[cargo-about](https://github.com/EmbarkStudios/cargo-about).
