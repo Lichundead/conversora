@@ -1,0 +1,30 @@
+[package]
+name = "calculadora-dinero-cop"
+version = "0.3.0"
+description = "Aplicación de escritorio para contar y sumar efectivo en pesos colombianos."
+license = "MIT"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[[bin]]
+name = "CalculadoraDineroCOP"
+path = "src/main.rs"
+
+[dependencies]
+# Sin las fuentes de egui (usamos Roboto) y con glow, que pesa menos que wgpu.
+eframe = { version = "0.38.1", default-features = false, features = [
+    "accesskit",
+    "clipboard",
+    "glow",
+    "wayland",
+    "x11",
+] }
+
+[dev-dependencies]
+egui_kittest = { version = "0.38.1", features = ["eframe"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

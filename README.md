@@ -65,7 +65,7 @@ uv run pyinstaller --onefile --windowed \
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`): en cada pull request y en cada push a
-  `main` corre `ruff`, la suite de pruebas en Linux, Windows y macOS, y
+  `main` corre `ruff`, la suite de pruebas en Linux y Windows, y
   comprueba que el ejecutable se puede construir. Para lanzarlo a mano sobre
   una rama sin PR, usa el botón *Run workflow* (`workflow_dispatch`).
 - **Release** (`.github/workflows/release.yml`): al empujar una etiqueta `v*`
@@ -73,6 +73,7 @@ uv run pyinstaller --onefile --windowed \
   binarios de las tres plataformas y publica una release de GitHub con ellos
   adjuntos. Una etiqueta no dispara `ci.yml` por sí sola, así que sin ese paso
   una versión se podría publicar desde un commit sin verificar.
+  Las pruebas en macOS no están en la CI: pásalas en un Mac antes de etiquetar.
 
 Formato de cada entrega:
 
@@ -91,3 +92,7 @@ Para publicar una versión:
 git tag v0.2.0
 git push origin v0.2.0
 ```
+
+## Licencia
+
+[MIT](LICENSE).
