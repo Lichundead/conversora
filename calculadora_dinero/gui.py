@@ -13,11 +13,15 @@ class CalculadoraDineroCOP:
         self.entries = {}
 
         self.root.title("Calculadora de Dinero COP")
-        self.root.geometry("400x600")
 
         self._validate_cmd = self.root.register(self._validate_input)
         self._crear_interfaz()
         self._mostrar_total()
+
+        # El alto de las casillas depende del sistema: con un tamaño fijo, donde
+        # son más altas el total quedaba fuera de la ventana.
+        self.root.update_idletasks()
+        self.root.minsize(self.root.winfo_reqwidth(), self.root.winfo_reqheight())
 
     def _validate_input(self, P):
         # Solo espacios también vale: si no, no se podría borrar el 12 de " 12 ".
@@ -74,7 +78,4 @@ class CalculadoraDineroCOP:
         total = logica.calcular_total(
             {valor: variable.get() for valor, variable in self.entries.items()}
         )
-        self.resultado_label.config(
-            text=f"TOTAL: ${total:,} COP".replace(',', '.'),
-            foreground="dark green",
-        )
+        self.resultado_label.config(text=f"TOTAL: ${total:,} COP".replace(',', '.'))

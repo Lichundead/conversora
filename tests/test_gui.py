@@ -19,6 +19,8 @@ def _hay_display():
         raiz = tk.Tk()
     except Exception:
         return False
+    # Sin esto, Tk 9.0 en macOS se cae al procesar eventos en la siguiente ventana.
+    raiz.update_idletasks()
     raiz.destroy()
     return True
 
@@ -44,6 +46,13 @@ class TestCalculadoraDineroCOP(unittest.TestCase):
 
     def test_arranca_en_cero(self):
         self.assertEqual(self._total_en_pantalla(), "TOTAL: $0 COP")
+
+    def test_el_total_se_ve_entero_al_abrir(self):
+        self.root.deiconify()
+        self.root.update()
+        total = self.app.resultado_label
+        self.assertTrue(total.winfo_ismapped())
+        self.assertGreaterEqual(total.winfo_height(), total.winfo_reqheight())
 
     def test_una_casilla_actualiza_el_total(self):
         self._escribir(10000, "3")
