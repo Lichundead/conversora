@@ -44,15 +44,26 @@ class TestCalculadoraDineroCOP(unittest.TestCase):
     def _total_en_pantalla(self):
         return self.app.resultado_label.cget('text')
 
+    def _comprobar_total_entero(self):
+        self.root.update()
+        total = self.app.resultado_label
+        # Tk conserva el alto de un widget que ha ocultado: hay que mirar ambos.
+        self.assertTrue(total.winfo_ismapped())
+        self.assertGreaterEqual(total.winfo_height(), total.winfo_reqheight())
+
     def test_arranca_en_cero(self):
         self.assertEqual(self._total_en_pantalla(), "TOTAL: $0 COP")
 
     def test_el_total_se_ve_entero_al_abrir(self):
         self.root.deiconify()
-        self.root.update()
-        total = self.app.resultado_label
-        self.assertTrue(total.winfo_ismapped())
-        self.assertGreaterEqual(total.winfo_height(), total.winfo_reqheight())
+        self._comprobar_total_entero()
+
+    def test_el_total_no_se_corta_si_falta_alto(self):
+        # Una pantalla baja recorta la ventana aunque pida más alto.
+        self.root.deiconify()
+        self.root.minsize(1, 1)
+        self.root.geometry("400x400")
+        self._comprobar_total_entero()
 
     def test_una_casilla_actualiza_el_total(self):
         self._escribir(10000, "3")
