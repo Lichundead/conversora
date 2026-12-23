@@ -40,7 +40,9 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
 - [x] Escribir 3 en $10.000 muestra `$30.000`; corregir una casilla no acumula; borrarla vuelve a `$0`.
 - [x] Solo admite hasta 12 dígitos, con espacios alrededor; `abc`, `-1` y `2²` se rechazan.
 - [x] Cada casilla tiene nombre accesible («Billete de $50.000»), y las pruebas la buscan por él.
-- [x] Colores claros y oscuros iguales a los de `gui.py`, según el sistema.
+- [x] Colores claros y oscuros iguales a los de `gui.py`, según el sistema, en macOS.
+- [ ] Lo mismo en Linux. Hoy sale siempre oscuro: winit no informa del tema y egui cae en el
+  oscuro. Python pregunta a `gsettings` y, si no responde, usa el claro.
 - [ ] Cambian sin reiniciar al cambiar el sistema (falta probarlo a mano).
 
 **Verificación:** `cargo test gui`. Pendiente: abrir las dos versiones lado a lado en claro y en oscuro
@@ -112,7 +114,8 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
 
 ## [ ] Tarea 6: CI de Rust
 
-Añadir los trabajos de Rust a `ci.yml` sin quitar los de Python.
+Añadir los trabajos de Rust a `ci.yml` sin quitar los de Python. Escrito y ensayado en un
+contenedor de Ubuntu 26.04; los criterios se marcan cuando pasen en GitHub.
 
 **Criterios**
 - [ ] Formato y clippy en Linux; pruebas en Linux, Windows y macOS.
@@ -132,11 +135,12 @@ Cambiar PyInstaller por `cargo build --release`, y `cargo-bundle` para el `.app`
 - [ ] Mismos nombres y formatos: `.exe` suelto, `.tar.gz` para Linux y `.zip` con el `.app`.
 - [ ] El `.exe` y el `.app` llevan su icono, y en Windows no se abre una consola.
 - [ ] La versión sale de `Cargo.toml`.
+- [ ] El README dice qué necesita en Linux: `libxcursor1`, `libxi6` y `libxkbcommon-x11-0`. Sin una de ellas no abre.
 
 **Verificación:** lanzar `release.yml` a mano sobre la rama; sin etiqueta construye los archivos y no publica
 
 **Depende de:** 6
-**Archivos:** `.github/workflows/release.yml`, `Cargo.toml`, `build.rs`
+**Archivos:** `.github/workflows/release.yml`, `Cargo.toml`, `build.rs`, `README.md`
 **Tamaño:** M
 
 ## Punto de control 3: antes de borrar Python

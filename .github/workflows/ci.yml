@@ -103,3 +103,54 @@ jobs:
           codigo=0
           xvfb-run -a timeout 15 dist/CalculadoraDineroCOP || codigo=$?
           test "$codigo" -eq 124
+
+  # La versión en Rust se comprueba junto a la de Python hasta que la sustituya.
+  # Los runners ya traen Rust estable, así que no hace falta instalarlo.
+  rust-lint:
+    name: Rust - formato y clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: cargo fmt
+        run: cargo fmt --check
+
+      - name: cargo clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+  # Estas pruebas dibujan la ventana en memoria: no necesitan Xvfb.
+  rust-test:
+    name: Rust - tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ejecutar tests
+        run: cargo test --locked
+
+  rust-build-check:
+    name: Rust - comprobar binario
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Construir binario de release
+        run: cargo build --release --locked
+
+      # El binario las busca al abrirse, no al compilar: si falta una, se
+      # construye igual pero no arranca.
+      - name: Instalar bibliotecas gráficas
+        run: >
+          sudo apt-get update -qq && sudo apt-get install -y -qq
+          libxcursor1 libxi6 libxkbcommon-x11-0
+
+      # 124 es que seguía abierto cuando timeout lo cortó.
+      - name: Comprobar que el binario abre
+        run: |
+          codigo=0
+          xvfb-run -a timeout 15 target/release/CalculadoraDineroCOP || codigo=$?
+          test "$codigo" -eq 124
