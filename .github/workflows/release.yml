@@ -46,6 +46,8 @@ jobs:
         if: runner.os != 'macOS'
         run: >
           uv run --locked pyinstaller --onefile --windowed --clean --noconfirm
+          --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero"
+          --icon calculadora_dinero/icono.ico
           --name CalculadoraDineroCOP main.py
 
       # En macOS, --onefile junto a --windowed está deprecado: un paquete .app
@@ -56,6 +58,8 @@ jobs:
         if: runner.os == 'macOS'
         run: >
           uv run --locked pyinstaller --onedir --windowed --clean --noconfirm
+          --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero"
+          --icon calculadora_dinero/icono.icns
           --name CalculadoraDineroCOP main.py
 
       # Los assets de una release son blobs planos: no conservan el modo

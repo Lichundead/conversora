@@ -9,31 +9,26 @@ al instante.
 
 ## Requisitos
 
-- Python 3.11 o superior con `tkinter` (en Debian/Ubuntu: `sudo apt install python3-tk`).
-- Sin dependencias externas: la aplicación usa solo la biblioteca estándar.
+- [uv](https://docs.astral.sh/uv/). Crea `.venv` con la versión de Python de
+  `.python-version` (la descarga si falta) y las dependencias de `uv.lock`.
+- La interfaz usa [CustomTkinter](https://customtkinter.tomschimansky.com/); el
+  cálculo, solo la biblioteca estándar.
 
 ## Ejecutar
 
 ```bash
-python main.py
-```
-
-## Entorno de desarrollo
-
-Con [uv](https://docs.astral.sh/uv/), que crea `.venv` con la versión de Python
-de `.python-version` (la descarga si falta) y las herramientas de `uv.lock`:
-
-```bash
-uv sync
 uv run main.py
 ```
+
+Con el teclado, `Enter`, `Tab` o `↓` pasan a la casilla siguiente y `↑` vuelve a la
+anterior. Los colores claros u oscuros siguen los del sistema.
 
 ## Estructura
 
 ```
 main.py                        punto de entrada
 calculadora_dinero/logica.py   cálculo y tabla de denominaciones (sin tkinter)
-calculadora_dinero/gui.py      interfaz tkinter
+calculadora_dinero/gui.py      interfaz (CustomTkinter)
 tests/                         pruebas unitarias
 ```
 
@@ -62,7 +57,9 @@ uv run ruff check .
 ## Empaquetar un ejecutable
 
 ```bash
-uv run pyinstaller --onefile --windowed --name CalculadoraDineroCOP main.py
+uv run pyinstaller --onefile --windowed \
+  --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero" \
+  --name CalculadoraDineroCOP main.py
 ```
 
 ## CI/CD

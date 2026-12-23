@@ -1,10 +1,10 @@
-import tkinter as tk
+import customtkinter as ctk
 
 from calculadora_dinero.gui import CalculadoraDineroCOP
 
 
 def main():
-    root = tk.Tk()
+    root = ctk.CTk()
     CalculadoraDineroCOP(root)
     root.mainloop()
 

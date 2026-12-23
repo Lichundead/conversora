@@ -60,18 +60,20 @@ jobs:
         with:
           python-version-file: .python-version
 
+      - uses: astral-sh/setup-uv@v10.4.2
+
       - name: Comprobar que tkinter está disponible
-        run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
+        run: uv run --locked python -c "import tkinter; print('Tk', tkinter.TkVersion)"
 
       # Las pruebas de GUI necesitan un display. En Linux lo damos con Xvfb;
       # en Windows y macOS los runners ya traen uno.
       - name: Ejecutar tests (Linux, con Xvfb)
         if: runner.os == 'Linux'
-        run: xvfb-run -a python -m unittest discover -s tests -t . -v
+        run: xvfb-run -a uv run --locked python -m unittest discover -s tests -t . -v
 
       - name: Ejecutar tests (Windows / macOS)
         if: runner.os != 'Linux'
-        run: python -m unittest discover -s tests -t . -v
+        run: uv run --locked python -m unittest discover -s tests -t . -v
 
   build-check:
     name: Comprobar empaquetado
@@ -91,7 +93,13 @@ jobs:
       - name: Construir ejecutable de prueba
         run: >
           uv run --locked pyinstaller --onefile --windowed --clean --noconfirm
+          --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero"
           --name CalculadoraDineroCOP main.py
 
-      - name: Comprobar que el binario existe
-        run: test -s dist/CalculadoraDineroCOP
+      # Si le falta algún fichero dentro, el binario se construye igual pero se
+      # cierra al arrancar. 124 es que seguía abierto cuando timeout lo cortó.
+      - name: Comprobar que el ejecutable abre
+        run: |
+          codigo=0
+          xvfb-run -a timeout 15 dist/CalculadoraDineroCOP || codigo=$?
+          test "$codigo" -eq 124
