@@ -1,19 +1,5 @@
-# Bytecode y cachés de Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
 # Compilación de Rust
 /target/
-
-# Entornos virtuales
-.venv/
-venv/
-ENV/
-env/
-env.bak/
-venv.bak/
 
 # Logs y bases de datos locales
 *.log
@@ -21,30 +7,11 @@ logs/
 *.db
 *.sqlite3
 
-# Empaquetado / PyInstaller
-*.spec
-build/
-dist/
-downloads/
-eggs/
-*.egg-info/
-*.egg
-wheels/
-*.whl
-
 # Variables de entorno
 .env
 .env.*
 # A menudo se incluye un ejemplo no sensible
 !.env.example
-
-# Pruebas y cobertura
-.pytest_cache/
-.coverage
-.coverage.*
-htmlcov/
-nosetests.xml
-coverage.xml
 
 # Editores e IDEs
 # PyCharm, IntelliJ IDEA
@@ -63,6 +30,3 @@ nbproject/
 Thumbs.db
 ehthumbs.db
 Desktop.ini
-
-# Notebooks
-.ipynb_checkpoints

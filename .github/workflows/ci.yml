@@ -31,83 +31,9 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    name: Lint (ruff)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
-
-      - uses: astral-sh/setup-uv@v10.4.2
-
-      - name: ruff check
-        run: uv run --locked ruff check --output-format=github .
-
-  test:
-    name: Tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
-
-      - uses: astral-sh/setup-uv@v10.4.2
-
-      - name: Comprobar que tkinter está disponible
-        run: uv run --locked python -c "import tkinter; print('Tk', tkinter.TkVersion)"
-
-      # Las pruebas de GUI necesitan un display. En Linux lo damos con Xvfb;
-      # en Windows el runner ya trae uno.
-      - name: Ejecutar tests (Linux, con Xvfb)
-        if: runner.os == 'Linux'
-        run: xvfb-run -a uv run --locked python -m unittest discover -s tests -t . -v
-
-      - name: Ejecutar tests (Windows)
-        if: runner.os != 'Linux'
-        run: uv run --locked python -m unittest discover -s tests -t . -v
-
-  build-check:
-    name: Comprobar empaquetado
-    runs-on: ubuntu-latest
-    needs: [lint, test]
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
-
-      - uses: astral-sh/setup-uv@v10.4.2
-
-      # Valida que el ejecutable se puede construir antes de etiquetar una
-      # versión, para no descubrir el fallo solo al publicar la release.
-      - name: Construir ejecutable de prueba
-        run: >
-          uv run --locked pyinstaller --onefile --windowed --clean --noconfirm
-          --collect-data customtkinter --add-data "calculadora_dinero/icono.*:calculadora_dinero"
-          --name CalculadoraDineroCOP main.py
-
-      # Si le falta algún fichero dentro, el binario se construye igual pero se
-      # cierra al arrancar. 124 es que seguía abierto cuando timeout lo cortó.
-      - name: Comprobar que el ejecutable abre
-        run: |
-          codigo=0
-          xvfb-run -a timeout 15 dist/CalculadoraDineroCOP || codigo=$?
-          test "$codigo" -eq 124
-
-  # La versión en Rust se comprueba junto a la de Python hasta que la sustituya.
   # Los runners ya traen Rust estable, así que no hace falta instalarlo.
-  rust-lint:
-    name: Rust - formato y clippy
+  lint:
+    name: Formato y clippy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -119,8 +45,8 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
 
   # Estas pruebas dibujan la ventana en memoria: no necesitan Xvfb.
-  rust-test:
-    name: Rust - tests (${{ matrix.os }})
+  test:
+    name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -132,8 +58,8 @@ jobs:
       - name: Ejecutar tests
         run: cargo test --locked
 
-  rust-build-check:
-    name: Rust - comprobar binario
+  build-check:
+    name: Comprobar binario
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
