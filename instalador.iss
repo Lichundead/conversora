@@ -1,4 +1,4 @@
-; Instalador de Windows (Inno Setup). Lo compila release.yml con /DVersion=X.Y.Z
+; Instalador de Windows (Inno Setup). Lo compila ci.yml con /DVersion=X.Y.Z
 ; a partir de dist\CalculadoraDineroCOP, la carpeta que genera PyInstaller.
 
 [Setup]
@@ -13,7 +13,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 OutputDir=dist
-OutputBaseFilename=CalculadoraDineroCOP-instalador
+OutputBaseFilename=CalculadoraDineroCOP-windows-instalador
 SolidCompression=yes
 UninstallDisplayIcon={app}\CalculadoraDineroCOP.exe
 

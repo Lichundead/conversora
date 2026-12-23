@@ -9,135 +9,32 @@ permissions:
   contents: write
 
 jobs:
-  # Una etiqueta no dispara ci.yml, así que sin esto una versión se podría
-  # publicar desde un commit que nunca pasó las pruebas. Se invoca el mismo
-  # workflow de CI en vez de duplicar aquí la matriz.
-  verificar:
-    name: Verificar
+  # Una etiqueta no dispara ci.yml, así que se invoca aquí: prueba y empaqueta
+  # en los tres sistemas, y solo se publica si todo pasa.
+  ci:
+    name: CI
     uses: ./.github/workflows/ci.yml
-
-  build:
-    name: Empaquetar (${{ matrix.os }})
-    needs: verificar
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            artefacto: CalculadoraDineroCOP-windows
-            binario: dist/CalculadoraDineroCOP-instalador.exe
-          - os: ubuntu-latest
-            artefacto: CalculadoraDineroCOP-linux
-            binario: CalculadoraDineroCOP-linux.tar.gz
-          - os: macos-latest
-            artefacto: CalculadoraDineroCOP-macos
-            binario: CalculadoraDineroCOP-macos.zip
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Instalar PyInstaller
-        run: pip install pyinstaller
-
-      # --onedir y no --onefile: este último se descomprime en cada arranque y
-      # tarda 1 s en abrir en Windows, frente a 0,15 s. En macOS, además, es la
-      # única forma admitida de obtener un .app.
-      - name: Construir la aplicación
-        run: >
-          pyinstaller --onedir --windowed --clean --noconfirm
-          --name CalculadoraDineroCOP main.py
-
-      # Inno Setup ya viene instalado en los runners de Windows.
-      - name: Crear el instalador (Windows)
-        if: runner.os == 'Windows'
-        run: >
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          "/DVersion=$($env:GITHUB_REF_NAME -replace '^v')" instalador.iss
-
-      # Instala, actualiza encima, abre y desinstala. Un binario --windowed que
-      # falla muestra un diálogo de error, por eso se comprueba el título.
-      - name: Probar el instalador (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          $app = "$env:LOCALAPPDATA\Programs\CalculadoraDineroCOP"
-          $acceso = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Calculadora de Dinero COP.lnk"
-          function Ejecutar($exe) {
-            $p = Start-Process $exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
-            if ($p.ExitCode -ne 0) { throw "$exe salió con código $($p.ExitCode)" }
-          }
-
-          Ejecutar dist\CalculadoraDineroCOP-instalador.exe
-          New-Item "$app\_internal\resto-version-anterior.txt" | Out-Null
-          Ejecutar dist\CalculadoraDineroCOP-instalador.exe
-          if (Test-Path "$app\_internal\resto-version-anterior.txt") { throw 'La actualización dejó restos' }
-          if (-not (Test-Path $acceso)) { throw 'Falta el acceso del menú Inicio' }
-
-          Start-Process $acceso
-          $limite = (Get-Date).AddSeconds(30)
-          do {
-            Start-Sleep -Milliseconds 200
-            $ventana = Get-Process CalculadoraDineroCOP -ErrorAction SilentlyContinue |
-              Where-Object MainWindowTitle | Select-Object -First 1
-          } until ($ventana -or (Get-Date) -gt $limite)
-          if ($ventana.MainWindowTitle -ne 'Calculadora de Dinero COP') {
-            throw "La app no abrió. Ventana: '$($ventana.MainWindowTitle)'"
-          }
-          $ventana | Stop-Process -PassThru | Wait-Process
-
-          Ejecutar "$app\unins000.exe"
-          if ((Test-Path $app) -or (Test-Path $acceso)) { throw 'La desinstalación dejó restos' }
-          'Instalar, actualizar, abrir y desinstalar: correcto'
-
-      # Los assets de una release son blobs planos: no conservan el modo
-      # POSIX, así que un binario subido en crudo se descarga sin permiso de
-      # ejecución y no arranca hasta hacerle chmod +x. En Windows no aplica,
-      # pero en Linux y macOS hay que empaquetar. En macOS se usa ditto, que
-      # es lo que conserva la estructura y los permisos de un .app.
-      - name: Empaquetar para distribución (Linux)
-        if: runner.os == 'Linux'
-        run: tar -czf CalculadoraDineroCOP-linux.tar.gz -C dist CalculadoraDineroCOP
-
-      - name: Empaquetar para distribución (macOS)
-        if: runner.os == 'macOS'
-        run: >
-          ditto -c -k --keepParent
-          dist/CalculadoraDineroCOP.app CalculadoraDineroCOP-macos.zip
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.artefacto }}
-          path: ${{ matrix.binario }}
-          if-no-files-found: error
-          retention-days: 14
 
   release:
     name: Publicar release
     runs-on: ubuntu-latest
-    needs: build
+    needs: ci
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
         with:
-          path: artefactos
+          path: entrega
+          merge-multiple: true
 
-      # Un binario por plataforma con el mismo nombre: los renombramos antes
-      # de adjuntarlos para que la release no tenga colisiones.
-      - name: Preparar binarios
+      - name: Añadir la versión al nombre de cada paquete
+        working-directory: entrega
         run: |
-          mkdir -p entrega
-          mv artefactos/CalculadoraDineroCOP-windows/CalculadoraDineroCOP-instalador.exe \
-             "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-windows-instalador.exe"
-          mv artefactos/CalculadoraDineroCOP-linux/CalculadoraDineroCOP-linux.tar.gz \
-             "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-linux.tar.gz"
-          mv artefactos/CalculadoraDineroCOP-macos/CalculadoraDineroCOP-macos.zip \
-             "entrega/CalculadoraDineroCOP-${GITHUB_REF_NAME}-macos.zip"
-          ls -la entrega
+          for f in *; do
+            mv "$f" "${f/CalculadoraDineroCOP/CalculadoraDineroCOP-$GITHUB_REF_NAME}"
+          done
+          ls -la
 
       - name: Crear la release en GitHub
         env:
