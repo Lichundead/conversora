@@ -5,9 +5,9 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use eframe::egui::{
-    Align, Align2, Color32, Context, FontData, FontDefinitions, FontFamily, FontId, Frame, Id,
-    Label, Layout, Rect, RichText, Stroke, TextBuffer, TextEdit, Ui, UiBuilder, Vec2, pos2,
-    text::CharIndex, vec2,
+    Align, Align2, Color32, Context, FontData, FontDefinitions, FontFamily, FontId, Frame, Id, Key,
+    Label, Layout, Modifiers, Rect, RichText, Stroke, SurrenderFocusOn, TextBuffer, TextEdit,
+    Theme, Ui, UiBuilder, Vec2, pos2, text::CharIndex, text_selection::CCursorRange, vec2,
 };
 
 use crate::logica::{DENOMINACIONES, calcular_total, es_cantidad_valida};
@@ -16,6 +16,10 @@ use crate::logica::{DENOMINACIONES, calcular_total, es_cantidad_valida};
 const FONDO: [Color32; 2] = [
     Color32::from_rgb(0xFF, 0xFF, 0xFF),
     Color32::from_rgb(0x1A, 0x1F, 0x1D),
+];
+const FILA_ACTIVA: [Color32; 2] = [
+    Color32::from_rgb(0xE3, 0xF0, 0xE8),
+    Color32::from_rgb(0x24, 0x38, 0x2D),
 ];
 const TEXTO: [Color32; 2] = [
     Color32::from_rgb(0x16, 0x20, 0x1B),
@@ -48,6 +52,8 @@ const PAPEL: [Color32; 2] = [
 
 /// Tamaño de la ventana, que también es el mínimo.
 pub const MEDIDAS: Vec2 = vec2(892.0, 441.0);
+/// La primera casilla en pantalla, que es la de mayor valor.
+const PRIMERA: usize = DENOMINACIONES.len() - 1;
 const ANCHO_MESA: f32 = 360.0;
 const ANCHO_GRUPO: f32 = 222.0;
 const HUECO_GRUPOS: f32 = 32.0;
@@ -77,6 +83,10 @@ fn fuentes() -> FontDefinitions {
         fuentes.families.insert(familia, vec![fuente.into()]);
     }
     fuentes
+}
+
+fn id_casilla(i: usize) -> Id {
+    Id::unique(DENOMINACIONES[i].0)
 }
 
 /// Separa los miles con puntos: 1150000 → "1.150.000".
@@ -135,7 +145,16 @@ pub struct Calculadora {
 impl Calculadora {
     pub fn new(ctx: &Context) -> Self {
         ctx.set_fonts(fuentes());
-        Self::default()
+        // Sin esto, un clic fuera de las casillas dejaría el teclado sin destino.
+        ctx.options_mut(|o| o.input_options.surrender_focus_on = SurrenderFocusOn::Never);
+        for (tema, texto) in [Theme::Light, Theme::Dark].into_iter().zip(TEXTO) {
+            ctx.style_mut_of(tema, |estilo| {
+                estilo.visuals.text_cursor.stroke.color = texto
+            });
+        }
+        let calculadora = Self::default();
+        calculadora.ir_a(ctx, PRIMERA);
+        calculadora
     }
 
     fn total(&self) -> u64 {
@@ -146,6 +165,36 @@ impl Calculadora {
                 .into_iter()
                 .zip(textos),
         )
+    }
+
+    /// Lleva el foco a una casilla con su contenido seleccionado, para que lo
+    /// que se escriba lo sustituya.
+    fn ir_a(&self, ctx: &Context, i: usize) {
+        let id = id_casilla(i);
+        let mut estado = TextEdit::load_state(ctx, id).unwrap_or_default();
+        let todo = CCursorRange::select_all_str(self.cantidades[i].as_str());
+        estado.cursor.set_char_range(Some(todo));
+        TextEdit::store_state(ctx, id, estado);
+        ctx.memory_mut(|memoria| memoria.request_focus(id));
+        ctx.request_repaint();
+    }
+
+    /// Enter y ↓ avanzan, ↑ retrocede, en círculo. Se atiende después de
+    /// dibujar las casillas: si un dígito y un Enter llegan en el mismo
+    /// fotograma, el dígito se queda en la casilla en la que se escribió.
+    fn teclado(&self, ctx: &Context) {
+        let total = DENOMINACIONES.len();
+        let con_foco = |&i: &usize| ctx.memory(|memoria| memoria.has_focus(id_casilla(i)));
+        let Some(actual) = (0..total).find(con_foco) else {
+            return;
+        };
+        let pulsada = |tecla| ctx.input_mut(|e| e.consume_key(Modifiers::NONE, tecla));
+        // En pantalla van de mayor a menor, al revés que en `DENOMINACIONES`.
+        if pulsada(Key::Enter) || pulsada(Key::ArrowDown) {
+            self.ir_a(ctx, (actual + total - 1) % total);
+        } else if pulsada(Key::ArrowUp) {
+            self.ir_a(ctx, (actual + 1) % total);
+        }
     }
 
     /// Dibuja en `arriba` el título y las filas de las denominaciones que
@@ -173,7 +222,12 @@ impl Calculadora {
 
     fn fila(&mut self, ui: &mut Ui, fila: Rect, i: usize, valor: u64, nombre: &str) {
         let modo = usize::from(ui.visuals().dark_mode);
+        let id = id_casilla(i);
+        let activa = ui.input(|e| e.focused) && ui.memory(|memoria| memoria.has_focus(id));
         let pintor = ui.painter();
+        if activa {
+            pintor.rect_filled(fila, 0.0, FILA_ACTIVA[modo]);
+        }
         let raya = Rect::from_min_max(fila.left_bottom() - vec2(0.0, 1.0), fila.max);
         pintor.rect_filled(raya, 0.0, LINEA[modo]);
 
@@ -205,14 +259,9 @@ impl Calculadora {
             TEXTO_SUAVE[modo],
         );
 
-        let id = Id::unique(valor);
-        let borde = if ui.memory(|memoria| memoria.has_focus(id)) {
-            ACENTO
-        } else {
-            BORDE
-        };
+        let borde = if activa { ACENTO } else { BORDE };
         let caja = Rect::from_center_size(pos2(fila.right() - 48.0, centro), vec2(80.0, 38.0));
-        ui.put(
+        let casilla = ui.put(
             caja,
             TextEdit::singleline(&mut self.cantidades[i])
                 .id(id)
@@ -221,6 +270,7 @@ impl Calculadora {
                 .align(Align2::CENTER_CENTER)
                 .min_size(caja.size())
                 .desired_width(caja.width())
+                .return_key(None)
                 .frame(
                     Frame::new()
                         .fill(FONDO[modo])
@@ -232,6 +282,13 @@ impl Calculadora {
         // El valor va pintado, no es una etiqueta: sin esto la casilla no
         // tendría nombre para un lector de pantalla.
         ui.accesskit_node_builder(id, |nodo| nodo.set_label(nombre));
+
+        // Al llegar con Tab también se selecciona, pero no al hacer clic, que
+        // coloca el cursor.
+        let con_raton = ui.input(|e| e.pointer.any_down() || e.pointer.any_released());
+        if casilla.gained_focus() && !casilla.changed() && !con_raton {
+            self.ir_a(ui.ctx(), i);
+        }
     }
 
     fn papel(&self, ui: &mut Ui, mesa: Rect) {
@@ -294,6 +351,7 @@ impl eframe::App for Calculadora {
         self.grupo(ui, monedas, "Monedas", |nombre| {
             !nombre.starts_with("Billete de")
         });
+        self.teclado(ui.ctx());
         self.papel(ui, mesa);
     }
 }
@@ -326,7 +384,7 @@ mod tests {
     fn borrar(ventana: &mut Harness<Calculadora>, casilla: &str) {
         ventana.get_by_label(casilla).focus();
         ventana.run();
-        ventana.key_press(eframe::egui::Key::Backspace);
+        ventana.key_press(Key::Backspace);
         ventana.run();
     }
 
@@ -428,5 +486,110 @@ mod tests {
         }
         let total = ventana.get_by_label("$188.849.999.999.811.150").rect();
         assert!(total.width() <= ANCHO_MESA - 2.0 * (24.0 + 18.0), "{total}");
+    }
+
+    fn valor(ventana: &Harness<Calculadora>, casilla: &str) -> String {
+        ventana.get_by_label(casilla).value().unwrap_or_default()
+    }
+
+    fn pulsar(ventana: &mut Harness<Calculadora>, modificadores: Modifiers, tecla: Key) {
+        ventana.key_press_modifiers(modificadores, tecla);
+        ventana.run();
+    }
+
+    /// Nombre de la casilla con el foco.
+    fn enfocada(ventana: &Harness<Calculadora>) -> Option<&'static str> {
+        let nombres = DENOMINACIONES.map(|(_, nombre)| nombre);
+        nombres
+            .into_iter()
+            .find(|n| ventana.get_by_label(n).is_focused())
+    }
+
+    #[test]
+    fn teclado_empieza_en_la_primera_casilla() {
+        let mut ventana = abrir();
+        assert_eq!(enfocada(&ventana), Some("Billete de $100.000"));
+        ventana.event(eframe::egui::Event::Text("3".into()));
+        ventana.run();
+        ventana.get_by_label("$300.000");
+    }
+
+    #[test]
+    fn teclado_enter_y_flechas_recorren_las_casillas_en_circulo() {
+        let mut ventana = abrir();
+        let en_pantalla = DENOMINACIONES.map(|(_, nombre)| nombre);
+        for avanzar in [Key::Enter, Key::ArrowDown] {
+            for nombre in en_pantalla.into_iter().rev() {
+                assert_eq!(enfocada(&ventana), Some(nombre));
+                pulsar(&mut ventana, Modifiers::NONE, avanzar);
+            }
+        }
+        // Desde la última se ha vuelto a la primera.
+        assert_eq!(enfocada(&ventana), Some("Billete de $100.000"));
+        pulsar(&mut ventana, Modifiers::NONE, Key::ArrowUp);
+        assert_eq!(enfocada(&ventana), Some("Moneda de $50"));
+        pulsar(&mut ventana, Modifiers::NONE, Key::ArrowUp);
+        assert_eq!(enfocada(&ventana), Some("Moneda de $100"));
+    }
+
+    #[test]
+    fn teclado_al_llegar_se_sustituye_lo_que_habia() {
+        for (ida, vuelta) in [
+            (
+                (Modifiers::NONE, Key::Enter),
+                (Modifiers::NONE, Key::ArrowUp),
+            ),
+            ((Modifiers::NONE, Key::Tab), (Modifiers::SHIFT, Key::Tab)),
+        ] {
+            let mut ventana = abrir();
+            escribir(&mut ventana, "Billete de $100.000", "12");
+            pulsar(&mut ventana, ida.0, ida.1);
+            assert_eq!(enfocada(&ventana), Some("Billete de $50.000"));
+            pulsar(&mut ventana, vuelta.0, vuelta.1);
+            ventana.event(eframe::egui::Event::Text("3".into()));
+            ventana.run();
+            assert_eq!(valor(&ventana, "Billete de $100.000"), "3");
+        }
+    }
+
+    #[test]
+    fn teclado_digito_y_enter_a_la_vez_no_cambian_de_casilla() {
+        let mut ventana = abrir();
+        ventana.event(eframe::egui::Event::Text("5".into()));
+        ventana.key_press(Key::Enter);
+        ventana.step();
+        ventana.run();
+        assert_eq!(valor(&ventana, "Billete de $100.000"), "5");
+        assert_eq!(valor(&ventana, "Billete de $50.000"), "");
+        assert_eq!(enfocada(&ventana), Some("Billete de $50.000"));
+    }
+
+    #[test]
+    fn teclado_letra_en_medio_no_mueve_el_cursor() {
+        let mut ventana = abrir();
+        escribir(&mut ventana, "Billete de $100.000", "123");
+        for _ in 0..2 {
+            pulsar(&mut ventana, Modifiers::NONE, Key::ArrowLeft);
+        }
+        for texto in ["x", "0"] {
+            ventana.event(eframe::egui::Event::Text(texto.into()));
+            ventana.run();
+        }
+        assert_eq!(valor(&ventana, "Billete de $100.000"), "1023");
+    }
+
+    #[test]
+    fn teclado_un_clic_fuera_no_pierde_la_casilla() {
+        let mut ventana = abrir();
+        for boton in [true, false] {
+            ventana.event(eframe::egui::Event::PointerButton {
+                pos: pos2(5.0, 5.0),
+                button: eframe::egui::PointerButton::Primary,
+                pressed: boton,
+                modifiers: Modifiers::NONE,
+            });
+            ventana.run();
+        }
+        assert_eq!(enfocada(&ventana), Some("Billete de $100.000"));
     }
 }
