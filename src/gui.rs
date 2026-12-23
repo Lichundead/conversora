@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use eframe::egui::{
     Align, Align2, Button, Color32, Context, CursorIcon, FontData, FontDefinitions, FontFamily,
-    FontId, Frame, Id, Key, Label, Layout, Modifiers, Rect, RichText, Shape, Stroke, StrokeKind,
-    SurrenderFocusOn, TextBuffer, TextEdit, Theme, Ui, UiBuilder, Vec2, pos2, text::CharIndex,
-    text_edit::TextEditState, text_selection::CCursorRange, vec2,
+    FontId, Frame, Id, Key, Label, Layout, Modifiers, Painter, Pos2, Rect, RichText, Shadow, Shape,
+    Stroke, StrokeKind, SurrenderFocusOn, TextBuffer, TextEdit, Theme, Ui, UiBuilder, Vec2, pos2,
+    text::CharIndex, text_edit::TextEditState, text_selection::CCursorRange, vec2,
 };
 
 use crate::logica::{DENOMINACIONES, calcular_total, es_cantidad_valida, parsear_cantidad};
@@ -30,10 +30,6 @@ const TEXTO_SUAVE: [Color32; 2] = [
     Color32::from_rgb(0x56, 0x63, 0x5C),
     Color32::from_rgb(0xA3, 0xAD, 0xA8),
 ];
-const LINEA: [Color32; 2] = [
-    Color32::from_rgb(0xDC, 0xE2, 0xDF),
-    Color32::from_rgb(0x30, 0x38, 0x34),
-];
 const BORDE: [Color32; 2] = [
     Color32::from_rgb(0x7C, 0x87, 0x82),
     Color32::from_rgb(0x7D, 0x88, 0x83),
@@ -51,12 +47,48 @@ const PAPEL: [Color32; 2] = [
     Color32::from_rgb(0x26, 0x2D, 0x2A),
 ];
 
+const PLATEADO: Color32 = Color32::from_rgb(0x8C, 0x96, 0x9A);
+const DORADO: Color32 = Color32::from_rgb(0xB8, 0x8A, 0x2E);
+/// Colores [exterior, interior] del billete o la moneda de verdad, según el Banco
+/// de la República. Van en el mismo orden que `DENOMINACIONES`.
+const COLORES: [[Color32; 2]; DENOMINACIONES.len()] = [
+    [PLATEADO, PLATEADO],
+    [DORADO, DORADO],
+    [PLATEADO, PLATEADO],
+    [PLATEADO, DORADO],
+    [DORADO, PLATEADO],
+    [
+        Color32::from_rgb(0x3F, 0x7F, 0xC4),
+        Color32::from_rgb(0xB9, 0xD5, 0xF2),
+    ],
+    [
+        Color32::from_rgb(0x9A, 0x6B, 0x45),
+        Color32::from_rgb(0xE6, 0xCF, 0xBA),
+    ],
+    [
+        Color32::from_rgb(0xCB, 0x4B, 0x4B),
+        Color32::from_rgb(0xF6, 0xC6, 0xC4),
+    ],
+    [
+        Color32::from_rgb(0xD8, 0x74, 0x26),
+        Color32::from_rgb(0xFB, 0xD6, 0xB3),
+    ],
+    [
+        Color32::from_rgb(0x8A, 0x62, 0xBE),
+        Color32::from_rgb(0xDD, 0xCB, 0xF3),
+    ],
+    [
+        Color32::from_rgb(0x3C, 0x91, 0x5C),
+        Color32::from_rgb(0xBF, 0xE5, 0xCC),
+    ],
+];
+
 /// Tamaño de la ventana, que también es el mínimo.
-pub const MEDIDAS: Vec2 = vec2(892.0, 441.0);
+pub const MEDIDAS: Vec2 = vec2(948.0, 456.0);
 /// La primera casilla en pantalla, que es la de mayor valor.
 const PRIMERA: usize = DENOMINACIONES.len() - 1;
 const ANCHO_MESA: f32 = 360.0;
-const ANCHO_GRUPO: f32 = 222.0;
+const ANCHO_GRUPO: f32 = 250.0;
 const HUECO_GRUPOS: f32 = 32.0;
 const ALTO_FILA: f32 = 57.0;
 const DIENTES: usize = 19;
@@ -104,6 +136,22 @@ fn etiqueta(ui: &mut Ui, sitio: Rect, lado: Align, texto: RichText) {
     ui.scope_builder(UiBuilder::new().max_rect(sitio).layout(disposicion), |ui| {
         ui.add(Label::new(texto).selectable(false).extend())
     });
+}
+
+/// Un billete o una moneda en pequeño, para reconocer la fila de un vistazo.
+/// `sitio` es la mitad de su borde izquierdo.
+fn muestra(pintor: &Painter, sitio: Pos2, i: usize) {
+    let [exterior, interior] = COLORES[i];
+    if DENOMINACIONES[i].1.starts_with("Billete de") {
+        let centro = sitio + vec2(15.0, 0.0);
+        let billete = Rect::from_center_size(centro, vec2(30.0, 17.0));
+        pintor.rect_filled(billete, 3.0, exterior);
+        pintor.circle_filled(centro, 4.5, interior);
+    } else {
+        let centro = sitio + vec2(10.0, 0.0);
+        pintor.circle_filled(centro, 10.0, exterior);
+        pintor.circle_filled(centro, 6.0, interior);
+    }
 }
 
 /// Separa los miles con puntos: 1150000 → "1.150.000".
@@ -221,16 +269,15 @@ impl Calculadora {
     fn grupo(&mut self, ui: &mut Ui, arriba: Rect, titulo: &str, incluir: fn(&str) -> bool) {
         let modo = usize::from(ui.visuals().dark_mode);
         ui.painter().text(
-            arriba.min + vec2(8.0, 14.0),
+            arriba.min + vec2(12.0, 16.0),
             Align2::LEFT_CENTER,
             titulo,
             negrita(17.0),
             TEXTO[modo],
         );
-        let raya = Rect::from_min_size(arriba.min + vec2(0.0, 36.0), vec2(ANCHO_GRUPO, 2.0));
-        ui.painter().rect_filled(raya, 0.0, TEXTO[modo]);
 
-        let mut fila = Rect::from_min_size(raya.left_bottom(), vec2(ANCHO_GRUPO, ALTO_FILA));
+        let primera = arriba.min + vec2(0.0, 38.0);
+        let mut fila = Rect::from_min_size(primera, vec2(ANCHO_GRUPO, ALTO_FILA));
         for (i, (valor, nombre)) in DENOMINACIONES.into_iter().enumerate().rev() {
             if incluir(nombre) {
                 self.fila(ui, fila, i, valor, nombre);
@@ -245,17 +292,16 @@ impl Calculadora {
         let activa = ui.input(|e| e.focused) && ui.memory(|memoria| memoria.has_focus(id));
         let pintor = ui.painter();
         if activa {
-            pintor.rect_filled(fila, 0.0, FILA_ACTIVA[modo]);
+            pintor.rect_filled(fila, 10.0, FILA_ACTIVA[modo]);
         }
-        let raya = Rect::from_min_max(fila.left_bottom() - vec2(0.0, 1.0), fila.max);
-        pintor.rect_filled(raya, 0.0, LINEA[modo]);
 
         // La de $1.000 existe en billete y en moneda: es la única que lo aclara.
         let tipo = nombre.split(" de ").next().unwrap_or_default();
         let doble = tipo.contains('/');
-        let centro = fila.center().y - 0.5;
+        let centro = fila.center().y;
+        muestra(pintor, pos2(fila.left() + 12.0, centro), i);
         pintor.text(
-            pos2(fila.left() + 104.0, centro - if doble { 7.0 } else { 0.0 }),
+            pos2(fila.left() + 132.0, centro - if doble { 7.0 } else { 0.0 }),
             Align2::RIGHT_CENTER,
             format!("${}", en_pesos(valor)),
             negrita(17.0),
@@ -263,7 +309,7 @@ impl Calculadora {
         );
         if doble {
             pintor.text(
-                pos2(fila.left() + 104.0, centro + 10.0),
+                pos2(fila.left() + 132.0, centro + 10.0),
                 Align2::RIGHT_CENTER,
                 tipo.replace('/', " o ").to_lowercase(),
                 normal(12.0),
@@ -271,14 +317,14 @@ impl Calculadora {
             );
         }
         pintor.text(
-            pos2(fila.left() + 119.0, centro),
+            pos2(fila.left() + 147.0, centro),
             Align2::CENTER_CENTER,
             "×",
             normal(16.0),
             TEXTO_SUAVE[modo],
         );
 
-        let borde = if activa { ACENTO } else { BORDE };
+        let (borde, grosor) = if activa { (ACENTO, 2.0) } else { (BORDE, 1.0) };
         let caja = Rect::from_center_size(pos2(fila.right() - 48.0, centro), vec2(80.0, 38.0));
         let casilla = ui.put(
             caja,
@@ -293,8 +339,8 @@ impl Calculadora {
                 .frame(
                     Frame::new()
                         .fill(FONDO[modo])
-                        .stroke(Stroke::new(2.0, borde[modo]))
-                        .corner_radius(4.0)
+                        .stroke(Stroke::new(grosor, borde[modo]))
+                        .corner_radius(8.0)
                         .inner_margin(4.0),
                 ),
         );
@@ -329,15 +375,18 @@ impl Calculadora {
         let boton = Button::new(texto)
             .fill(fondo[modo])
             .stroke(Stroke::NONE)
-            .corner_radius(6.0)
+            .corner_radius(8.0)
             .min_size(caja.size());
         let boton = ui
             .put(caja, boton)
             .on_hover_cursor(CursorIcon::PointingHand);
-        let borde = if boton.has_focus() { ACENTO } else { BORDE };
-        let borde = Stroke::new(2.0, borde[modo]);
+        let borde = if boton.has_focus() {
+            Stroke::new(2.0, ACENTO[modo])
+        } else {
+            Stroke::new(1.0, BORDE[modo])
+        };
         ui.painter()
-            .rect_stroke(caja, 6.0, borde, StrokeKind::Inside);
+            .rect_stroke(caja, 8.0, borde, StrokeKind::Inside);
         if boton.clicked() {
             self.limpiar(ui.ctx());
         }
@@ -375,6 +424,13 @@ impl Calculadora {
         let mut papel = mesa.shrink(24.0);
         papel.max.y -= ALTO_DIENTE;
         ui.painter().rect_filled(mesa, 0.0, MESA[modo]);
+        let sombra = Shadow {
+            offset: [0, 3],
+            blur: 18,
+            spread: 0,
+            color: Color32::from_black_alpha(45),
+        };
+        ui.painter().add(sombra.as_shape(papel, 0.0));
         ui.painter().rect_filled(papel, 0.0, PAPEL[modo]);
         // Borde dentado de papel cortado. Cada diente empieza un píxel por
         // encima para que no se note la unión con el papel.
@@ -388,8 +444,8 @@ impl Calculadora {
         }
 
         // Se coloca desde abajo: si falta alto se recorta la lista, nunca el total.
-        let interior = papel.shrink2(vec2(18.0, 8.0));
-        let total = Rect::from_min_max(interior.left_bottom() - vec2(0.0, 50.0), interior.max);
+        let interior = papel.shrink2(vec2(20.0, 14.0));
+        let total = Rect::from_min_max(interior.left_bottom() - vec2(0.0, 46.0), interior.max);
         ui.painter().text(
             total.left_top() - vec2(0.0, 10.0),
             Align2::LEFT_CENTER,
@@ -397,20 +453,24 @@ impl Calculadora {
             negrita(15.0),
             TEXTO_SUAVE[modo],
         );
-        let raya =
-            Rect::from_min_size(total.left_top() - vec2(0.0, 32.0), vec2(total.width(), 2.0));
-        ui.painter().rect_filled(raya, 0.0, TEXTO[modo]);
+        let corte = total.translate(vec2(0.0, -32.0));
+        ui.painter().extend(Shape::dashed_line(
+            &[corte.left_top(), corte.right_top()],
+            Stroke::new(1.0, BORDE[modo]),
+            6.0,
+            3.5,
+        ));
 
-        let arriba = interior.min + vec2(0.0, 6.0);
-        let lista = Rect::from_min_max(arriba, raya.right_top() - vec2(0.0, 6.0));
+        let lista = Rect::from_min_max(interior.min, corte.right_top() - vec2(0.0, 6.0));
         ui.scope(|ui| {
-            ui.set_clip_rect(ui.clip_rect().intersect(lista));
+            // Con margen a los lados: justo en el borde se comía parte del último cero.
+            ui.set_clip_rect(ui.clip_rect().intersect(lista.expand2(vec2(2.0, 0.0))));
             self.lista(ui, lista);
         });
 
         let texto = format!("${}", en_pesos(self.total()));
         // Más pequeño si es muy largo, para que quepa en el ancho del papel.
-        let puntos = (480 / texto.len()).min(46) as f32;
+        let puntos = (480 / texto.len()).min(40) as f32;
         let texto = RichText::new(texto).font(negrita(puntos));
         etiqueta(ui, total, Align::Max, texto.color(ACENTO[modo]));
     }
@@ -425,7 +485,7 @@ impl Calculadora {
             return;
         }
 
-        let mut linea = Rect::from_min_size(lista.min, vec2(lista.width(), 25.0));
+        let mut linea = Rect::from_min_size(lista.min, vec2(lista.width(), 26.0));
         for ((valor, _), texto) in DENOMINACIONES.iter().zip(&self.cantidades).rev() {
             let cantidad = parsear_cantidad(texto.as_str());
             if cantidad == 0 {
@@ -453,11 +513,10 @@ impl eframe::App for Calculadora {
         let modo = usize::from(ui.visuals().dark_mode);
         let ventana = ui.max_rect();
         ui.painter().rect_filled(ventana, 0.0, FONDO[modo]);
-
         let (planilla, mesa) = ventana.split_left_right_at_x(ventana.right() - ANCHO_MESA);
         let ancho = 2.0 * ANCHO_GRUPO + HUECO_GRUPOS;
         let billetes = Rect::from_min_size(
-            pos2(planilla.center().x - ancho / 2.0, planilla.top() + 24.0),
+            pos2(planilla.center().x - ancho / 2.0, planilla.top() + 36.0),
             vec2(ANCHO_GRUPO, 0.0),
         );
         let monedas = billetes.translate(vec2(ANCHO_GRUPO + HUECO_GRUPOS, 0.0));
@@ -471,7 +530,7 @@ impl eframe::App for Calculadora {
         self.teclado(ui.ctx());
         // En el hueco que deja la columna de monedas, que tiene una fila menos.
         let sexta_fila = monedas.right_top() + vec2(0.0, 38.0 + 5.0 * ALTO_FILA);
-        let caja = Rect::from_min_size(sexta_fila + vec2(-104.0, 10.0), vec2(104.0, 38.0));
+        let caja = Rect::from_min_size(sexta_fila + vec2(-112.0, 9.5), vec2(104.0, 38.0));
         self.boton_limpiar(ui, caja);
         self.recibo(ui, mesa);
     }
@@ -493,7 +552,7 @@ mod tests {
     /// Comprueba el total, que está al pie: el mismo importe puede salir también
     /// en una línea del recibo.
     fn comprobar_total(ventana: &Harness<Calculadora>, esperado: &str) -> Rect {
-        let pie = ventana.ctx.content_rect().bottom() - 90.0;
+        let pie = ventana.ctx.content_rect().bottom() - 100.0;
         let mut sitios = ventana.get_all_by_label(esperado).map(|nodo| nodo.rect());
         sitios.find(|sitio| sitio.top() >= pie).expect(esperado)
     }
@@ -614,7 +673,7 @@ mod tests {
             escribir(&mut ventana, nombre, "999999999999");
         }
         let total = comprobar_total(&ventana, "$188.849.999.999.811.150");
-        assert!(total.width() <= ANCHO_MESA - 2.0 * (24.0 + 18.0), "{total}");
+        assert!(total.width() <= ANCHO_MESA - 2.0 * (24.0 + 20.0), "{total}");
     }
 
     fn valor(ventana: &Harness<Calculadora>, casilla: &str) -> String {
