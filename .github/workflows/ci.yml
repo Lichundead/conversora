@@ -46,13 +46,15 @@ jobs:
       - name: ruff check
         run: uv run --locked ruff check --output-format=github .
 
+  # Sin macOS: GitHub tiene pocas máquinas arm64 y cancela el trabajo si en 15
+  # minutos no encuentra una. Esas pruebas se pasan en un Mac antes de publicar.
   test:
     name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
 
@@ -66,12 +68,12 @@ jobs:
         run: uv run --locked python -c "import tkinter; print('Tk', tkinter.TkVersion)"
 
       # Las pruebas de GUI necesitan un display. En Linux lo damos con Xvfb;
-      # en Windows y macOS los runners ya traen uno.
+      # en Windows el runner ya trae uno.
       - name: Ejecutar tests (Linux, con Xvfb)
         if: runner.os == 'Linux'
         run: xvfb-run -a uv run --locked python -m unittest discover -s tests -t . -v
 
-      - name: Ejecutar tests (Windows / macOS)
+      - name: Ejecutar tests (Windows)
         if: runner.os != 'Linux'
         run: uv run --locked python -m unittest discover -s tests -t . -v
 
@@ -125,7 +127,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
 

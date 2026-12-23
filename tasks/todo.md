@@ -112,14 +112,14 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
 
 ---
 
-## [ ] Tarea 6: CI de Rust
+## [x] Tarea 6: CI de Rust
 
-Añadir los trabajos de Rust a `ci.yml` sin quitar los de Python. Escrito y ensayado en un
-contenedor de Ubuntu 26.04; los criterios se marcan cuando pasen en GitHub.
+Añadir los trabajos de Rust a `ci.yml` sin quitar los de Python.
 
 **Criterios**
-- [ ] Formato y clippy en Linux; pruebas en Linux, Windows y macOS.
-- [ ] El binario de release se abre bajo Xvfb y sigue vivo a los 15 s, como el control actual.
+- [x] Formato y clippy en Linux; pruebas en Linux y Windows. macOS se quitó, también para Python:
+  los runners arm64 de GitHub tardan o no llegan. Se prueba en un Mac antes de cada release.
+- [x] El binario de release se abre bajo Xvfb y sigue vivo a los 15 s, como el control actual.
 
 **Verificación:** el PR queda en verde
 

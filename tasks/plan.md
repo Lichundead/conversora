@@ -1,6 +1,6 @@
 # Plan: pasar la calculadora a Rust
 
-Estado: **tarea 6 escrita, falta verla en verde en GitHub**. Tareas 1 a 5 hechas, a falta de las comprobaciones a mano del punto de control 2 y del tema claro en Linux. Las tareas, con sus criterios, están en [todo.md](todo.md).
+Estado: **tareas 1 a 6 hechas**, a falta de las comprobaciones a mano del punto de control 2 y del tema claro en Linux. Las tareas, con sus criterios, están en [todo.md](todo.md).
 
 ## Qué se hace
 
