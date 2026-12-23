@@ -39,8 +39,8 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
 - [x] Solo admite hasta 12 dígitos, con espacios alrededor; `abc`, `-1` y `2²` se rechazan.
 - [x] Cada casilla tiene nombre accesible («Billete de $50.000»), y las pruebas la buscan por él.
 - [x] Colores claros y oscuros iguales a los de `gui.py`, según el sistema, en macOS.
-- [ ] Lo mismo en Linux. Hoy sale siempre oscuro: winit no informa del tema y egui cae en el
-  oscuro. Python pregunta a `gsettings` y, si no responde, usa el claro.
+- [x] En Linux, siempre oscuro (decidido el 2026-12-23): winit no informa del tema y egui cae
+  en el oscuro.
 - [ ] Cambian sin reiniciar al cambiar el sistema (falta probarlo a mano).
 
 **Verificación:** `cargo test gui`. Pendiente: abrir las dos versiones lado a lado en claro y en oscuro
@@ -59,7 +59,7 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
   | Comprimido | 13 MB | 2,8 MB |
   | Hasta ver la ventana (mediana de 6) | 0,57 s | 0,25 s |
 
-- [ ] La ventana te convence visualmente (pasa al punto de control 2).
+- [x] La ventana te convence visualmente (pasa al punto de control 2).
 - [x] **Decides tú si se sigue.** Se sigue. Si no, se descarta la rama y Python queda intacto.
 
 ---
@@ -106,7 +106,7 @@ Es la parte con más incógnitas: fuente, colores, tema y tamaño del binario.
 ## Punto de control 2: misma aplicación
 
 - [x] Cada prueba de `test_gui.py` tiene equivalente en Rust, salvo una: que la ventana no crezca al llenar el recibo. En Rust nada cambia su tamaño, así que se prueba que las 11 líneas caben.
-- [ ] Revisión tuya con las dos versiones abiertas, en claro y en oscuro.
+- [x] Revisión tuya con las dos versiones abiertas, en claro y en oscuro.
 
 ---
 
@@ -125,15 +125,15 @@ Añadir los trabajos de Rust a `ci.yml` sin quitar los de Python.
 **Archivos:** `.github/workflows/ci.yml`
 **Tamaño:** S
 
-## [ ] Tarea 7: Empaquetado y release
+## [x] Tarea 7: Empaquetado y release
 
-Cambiar PyInstaller por `cargo build --release`. Escrito y ensayado en local; los criterios se
-marcan al ver los archivos de GitHub.
+Cambiar PyInstaller por `cargo build --release`. Comprobado el 2026-12-23 con los archivos que
+construyó GitHub.
 
 **Criterios**
-- [ ] Mismos nombres y formatos: `.exe` suelto y `.tar.gz` para Linux.
-- [ ] El `.exe` lleva su icono, no abre una consola y se abre en la máquina de Windows de GitHub.
-- [ ] La versión sale de `Cargo.toml`.
+- [x] Mismos nombres y formatos: `.exe` suelto y `.tar.gz` para Linux.
+- [x] El `.exe` lleva su icono, no abre una consola y se abre en la máquina de Windows de GitHub.
+- [x] La versión sale de `Cargo.toml`.
 - [x] El README dice qué necesita en Linux: glibc 2.39, `libxcursor1`, `libxi6` y `libxkbcommon-x11-0`.
 
 **Verificación:** lanzar `release.yml` a mano sobre la rama; sin etiqueta construye los archivos y no publica
@@ -144,14 +144,15 @@ marcan al ver los archivos de GitHub.
 
 ## Punto de control 3: antes de borrar Python
 
-- [ ] Los dos archivos descargados se abren en un equipo real de cada sistema, sobre todo en Windows.
-- [ ] **Apruebas borrar la versión de Python.**
+- [x] La aplicación se abre en un Linux real.
+- [ ] El `.exe` descargado se abre en un Windows real.
+- [x] **Apruebas borrar la versión de Python.**
 
 ---
 
-## [ ] Tarea 8: Retirar Python
+## [x] Tarea 8: Retirar Python
 
-Escrita; no se fusiona hasta pasar el punto de control 3.
+Fusionada el 2026-12-23 en el PR #8.
 
 **Criterios**
 - [x] Se borran `main.py`, `calculadora_dinero/*.py`, `tests/`, `pyproject.toml`, `uv.lock` y `.python-version`; los iconos pasan a `iconos/`.

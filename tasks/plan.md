@@ -1,6 +1,6 @@
 # Plan: pasar la calculadora a Rust
 
-Estado: **tarea 7 escrita, falta construirla en GitHub**. Tareas 1 a 6 hechas, a falta de las comprobaciones a mano del punto de control 2 y del tema claro en Linux. Las tareas, con sus criterios, están en [todo.md](todo.md).
+Estado: **la aplicación ya está solo en Rust**. Quedan dos cosas: probar que los colores cambian sin reiniciar y abrir el `.exe` en un Windows real. Las tareas, con sus criterios, están en [todo.md](todo.md).
 
 ## Qué se hace
 
@@ -71,6 +71,7 @@ Las pruebas van dentro de cada módulo.
 | Dígitos de otros alfabetos (`٣`) | Se aceptan como 3 | Se rechazan: solo 0-9 |
 | Importes larguísimos en el recibo | La ventana se ensancha | La línea se escribe más pequeña |
 | Tecla `Esc` | No hace nada | La casilla suelta el foco; `Tab` lo devuelve a la primera |
+| Tema en Linux | Sigue el del sistema | Siempre oscuro |
 | Aspecto de los controles | CustomTkinter | egui, con los mismos colores y medidas |
 
 Cualquier otra diferencia que aparezca es un error.
@@ -91,8 +92,25 @@ Cualquier otra diferencia que aparezca es un error.
 | Riesgo | Impacto | Qué se hace |
 |---|---|---|
 | El resultado no compensa la reescritura | Alto | Medir en el control 1 y decidir ahí si se sigue |
-| OpenGL falla en algún Windows (máquinas virtuales, escritorio remoto) | Alto | El 2026-12-23 el `.exe` se cerró al abrirse en la máquina de GitHub, probablemente por esto. Windows pasa a `wgpu` con DirectX 12; falta verlo abrir ahí y en un Windows real |
+| OpenGL falla en algún Windows (máquinas virtuales, escritorio remoto) | Alto | El 2026-12-23 el `.exe` se cerró al abrirse en la máquina de GitHub, probablemente por esto. Windows pasó a `wgpu` con DirectX 12 y ya se abre ahí; falta un Windows real |
 | Roboto pide repartir su licencia con el binario | Bajo | Se adjunta a la release como `Roboto-LICENSE.txt` |
+
+## Rendimiento en equipos modestos
+
+Medido el 2026-12-23 en Linux con 1 núcleo, 1 GB de RAM y sin tarjeta gráfica (contenedor en
+un Apple M5; un procesador viejo tardará bastante más). El 99 % del gasto es dibujar píxeles;
+el código de la calculadora no llega al 1 %.
+
+| Idea | Antes → después | Resultado |
+|---|---|---|
+| Cursor sin parpadeo | En reposo, 6 % → 0,01 % del núcleo | Se queda |
+| Fondo con `clear_color`, no con un rectángulo | 7,4 → 4,7 ms por fotograma | Se queda |
+| Sombra del recibo solo en modo claro | 7,4 → 6,4 ms por fotograma | Se queda |
+| Las tres juntas | 7,4 → 3,7 ms por fotograma | Antes del rediseño eran 5,7 |
+| Quitar el difuminado (`dithering`) | 4,7 → 4,5 ms por fotograma | Descartada: apenas suma |
+| `MemoryHints::MemoryUsage` en wgpu | Reserva 64 → 12 MB; en uso, 99 MB igual | Descartada; probada con Vulkan, no en Windows |
+
+La memoria en uso va de 76 a 102 MB. Cada tecla provoca 3 o 4 fotogramas: lo decide egui.
 
 ## Preguntas abiertas
 
