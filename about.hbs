@@ -1,0 +1,13 @@
+Dependencias incluidas en los ejecutables de Windows y Linux. También llevan la
+biblioteca estándar de Rust (MIT OR Apache-2.0, https://www.rust-lang.org).
+{{#each licenses}}
+
+================================================================================
+{{{name}}}
+
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}} ({{{crate.repository}}}){{/if}}
+{{/each}}
+
+{{{text}}}
+{{/each}}

@@ -1,6 +1,6 @@
 [package]
 name = "calculadora-dinero-cop"
-version = "0.3.0"
+version = "1.0.0"
 description = "Aplicación de escritorio para contar y sumar efectivo en pesos colombianos."
 license = "MIT"
 edition = "2024"
