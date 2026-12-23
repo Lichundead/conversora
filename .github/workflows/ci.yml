@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 env:
-  PYTHON: "3.12"
+  PYTHON: "3.14"
 
 jobs:
   lint:
