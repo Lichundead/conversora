@@ -1,4 +1,4 @@
-//! Interfaz: planilla para escribir las cantidades y papel con el total.
+//! Interfaz: planilla para escribir las cantidades y recibo que las va sumando.
 
 use std::any::TypeId;
 use std::ops::Range;
@@ -6,11 +6,12 @@ use std::sync::Arc;
 
 use eframe::egui::{
     Align, Align2, Color32, Context, FontData, FontDefinitions, FontFamily, FontId, Frame, Id, Key,
-    Label, Layout, Modifiers, Rect, RichText, Stroke, SurrenderFocusOn, TextBuffer, TextEdit,
-    Theme, Ui, UiBuilder, Vec2, pos2, text::CharIndex, text_selection::CCursorRange, vec2,
+    Label, Layout, Modifiers, Rect, RichText, Shape, Stroke, SurrenderFocusOn, TextBuffer,
+    TextEdit, Theme, Ui, UiBuilder, Vec2, pos2, text::CharIndex, text_selection::CCursorRange,
+    vec2,
 };
 
-use crate::logica::{DENOMINACIONES, calcular_total, es_cantidad_valida};
+use crate::logica::{DENOMINACIONES, calcular_total, es_cantidad_valida, parsear_cantidad};
 
 // Los pares son [modo claro, modo oscuro]: egui sigue el del sistema.
 const FONDO: [Color32; 2] = [
@@ -58,6 +59,10 @@ const ANCHO_MESA: f32 = 360.0;
 const ANCHO_GRUPO: f32 = 222.0;
 const HUECO_GRUPOS: f32 = 32.0;
 const ALTO_FILA: f32 = 57.0;
+const DIENTES: usize = 19;
+const ALTO_DIENTE: f32 = 8.0;
+
+const AVISO: &str = "Escribe cuántos tienes de cada uno\ny aquí verás la cuenta.";
 
 fn normal(puntos: f32) -> FontId {
     FontId::proportional(puntos)
@@ -87,6 +92,18 @@ fn fuentes() -> FontDefinitions {
 
 fn id_casilla(i: usize) -> Id {
     Id::unique(DENOMINACIONES[i].0)
+}
+
+/// Pone un texto en un sitio fijo, a la izquierda (`Min`) o a la derecha
+/// (`Max`), sin partirlo si no cabe.
+fn etiqueta(ui: &mut Ui, sitio: Rect, lado: Align, texto: RichText) {
+    let disposicion = match lado {
+        Align::Max => Layout::right_to_left(Align::Center),
+        _ => Layout::left_to_right(Align::Center),
+    };
+    ui.scope_builder(UiBuilder::new().max_rect(sitio).layout(disposicion), |ui| {
+        ui.add(Label::new(texto).selectable(false).extend())
+    });
 }
 
 /// Separa los miles con puntos: 1150000 → "1.150.000".
@@ -291,13 +308,24 @@ impl Calculadora {
         }
     }
 
-    fn papel(&self, ui: &mut Ui, mesa: Rect) {
+    fn recibo(&self, ui: &mut Ui, mesa: Rect) {
         let modo = usize::from(ui.visuals().dark_mode);
-        let papel = mesa.shrink(24.0);
+        let mut papel = mesa.shrink(24.0);
+        papel.max.y -= ALTO_DIENTE;
         ui.painter().rect_filled(mesa, 0.0, MESA[modo]);
         ui.painter().rect_filled(papel, 0.0, PAPEL[modo]);
+        // Borde dentado de papel cortado. Cada diente empieza un píxel por
+        // encima para que no se note la unión con el papel.
+        let ancho = papel.width() / DIENTES as f32;
+        for diente in 0..DIENTES {
+            let esquina = papel.left_bottom() + vec2(ancho * diente as f32, -1.0);
+            let punta = esquina + vec2(ancho / 2.0, ALTO_DIENTE + 1.0);
+            let puntos = vec![esquina, esquina + vec2(ancho, 0.0), punta];
+            let triangulo = Shape::convex_polygon(puntos, PAPEL[modo], Stroke::NONE);
+            ui.painter().add(triangulo);
+        }
 
-        // Se coloca desde abajo, para que el total nunca se recorte.
+        // Se coloca desde abajo: si falta alto se recorta la lista, nunca el total.
         let interior = papel.shrink2(vec2(18.0, 8.0));
         let total = Rect::from_min_max(interior.left_bottom() - vec2(0.0, 50.0), interior.max);
         ui.painter().text(
@@ -311,24 +339,50 @@ impl Calculadora {
             Rect::from_min_size(total.left_top() - vec2(0.0, 32.0), vec2(total.width(), 2.0));
         ui.painter().rect_filled(raya, 0.0, TEXTO[modo]);
 
+        let arriba = interior.min + vec2(0.0, 6.0);
+        let lista = Rect::from_min_max(arriba, raya.right_top() - vec2(0.0, 6.0));
+        ui.scope(|ui| {
+            ui.set_clip_rect(ui.clip_rect().intersect(lista));
+            self.lista(ui, lista);
+        });
+
         let texto = format!("${}", en_pesos(self.total()));
         // Más pequeño si es muy largo, para que quepa en el ancho del papel.
         let puntos = (480 / texto.len()).min(46) as f32;
-        ui.scope_builder(
-            UiBuilder::new()
-                .max_rect(total)
-                .layout(Layout::right_to_left(Align::Center)),
-            |ui| {
-                ui.add(
-                    Label::new(
-                        RichText::new(texto)
-                            .font(negrita(puntos))
-                            .color(ACENTO[modo]),
-                    )
-                    .extend(),
-                )
-            },
-        );
+        let texto = RichText::new(texto).font(negrita(puntos));
+        etiqueta(ui, total, Align::Max, texto.color(ACENTO[modo]));
+    }
+
+    /// Una línea por cada denominación contada, o un aviso si no hay ninguna.
+    fn lista(&self, ui: &mut Ui, lista: Rect) {
+        let modo = usize::from(ui.visuals().dark_mode);
+        if self.total() == 0 {
+            let sitio = Rect::from_min_size(lista.min, vec2(lista.width(), 38.0));
+            let aviso = RichText::new(AVISO).font(normal(15.0));
+            etiqueta(ui, sitio, Align::Min, aviso.color(TEXTO_SUAVE[modo]));
+            return;
+        }
+
+        let mut linea = Rect::from_min_size(lista.min, vec2(lista.width(), 25.0));
+        for ((valor, _), texto) in DENOMINACIONES.iter().zip(&self.cantidades).rev() {
+            let cantidad = parsear_cantidad(texto.as_str());
+            if cantidad == 0 {
+                continue;
+            }
+            let cuenta = format!("{} × ${}", en_pesos(cantidad), en_pesos(*valor));
+            let importe = format!("${}", en_pesos(cantidad * valor));
+            // Más pequeña si es muy larga, para que las dos partes no se pisen.
+            let junto = format!("{cuenta}{importe}");
+            let galera = ui
+                .painter()
+                .layout_no_wrap(junto, normal(15.0), TEXTO[modo]);
+            let puntos = 15.0 * ((linea.width() - 16.0) / galera.size().x).min(1.0);
+            for (parte, lado) in [(cuenta, Align::Min), (importe, Align::Max)] {
+                let parte = RichText::new(parte).font(normal(puntos));
+                etiqueta(ui, linea, lado, parte.color(TEXTO[modo]));
+            }
+            linea = linea.translate(vec2(0.0, linea.height()));
+        }
     }
 }
 
@@ -352,7 +406,7 @@ impl eframe::App for Calculadora {
             !nombre.starts_with("Billete de")
         });
         self.teclado(ui.ctx());
-        self.papel(ui, mesa);
+        self.recibo(ui, mesa);
     }
 }
 
@@ -367,6 +421,14 @@ mod tests {
             .build_eframe(|cc| Calculadora::new(&cc.egui_ctx));
         ventana.run();
         ventana
+    }
+
+    /// Comprueba el total, que está al pie: el mismo importe puede salir también
+    /// en una línea del recibo.
+    fn comprobar_total(ventana: &Harness<Calculadora>, esperado: &str) -> Rect {
+        let pie = ventana.ctx.content_rect().bottom() - 90.0;
+        let mut sitios = ventana.get_all_by_label(esperado).map(|nodo| nodo.rect());
+        sitios.find(|sitio| sitio.top() >= pie).expect(esperado)
     }
 
     /// Escribe como lo haría una persona, carácter a carácter.
@@ -403,7 +465,7 @@ mod tests {
 
     #[test]
     fn arranca_en_cero() {
-        abrir().get_by_label("$0");
+        comprobar_total(&abrir(), "$0");
     }
 
     #[test]
@@ -418,7 +480,7 @@ mod tests {
     fn una_casilla_actualiza_el_total() {
         let mut ventana = abrir();
         escribir(&mut ventana, "Billete de $10.000", "3");
-        ventana.get_by_label("$30.000");
+        comprobar_total(&ventana, "$30.000");
     }
 
     #[test]
@@ -426,7 +488,7 @@ mod tests {
         let mut ventana = abrir();
         escribir(&mut ventana, "Billete de $10.000", "2");
         escribir(&mut ventana, "Moneda de $500", "4");
-        ventana.get_by_label("$22.000");
+        comprobar_total(&ventana, "$22.000");
     }
 
     #[test]
@@ -434,11 +496,11 @@ mod tests {
         let mut ventana = abrir();
         let mil = "Billete/Moneda de $1.000";
         escribir(&mut ventana, mil, "50");
-        ventana.get_by_label("$50.000");
+        comprobar_total(&ventana, "$50.000");
         borrar(&mut ventana, mil);
-        ventana.get_by_label("$5.000");
+        comprobar_total(&ventana, "$5.000");
         borrar(&mut ventana, mil);
-        ventana.get_by_label("$0");
+        comprobar_total(&ventana, "$0");
     }
 
     #[test]
@@ -447,7 +509,7 @@ mod tests {
         let mut ventana = abrir();
         escribir(&mut ventana, "Billete de $100.000", "999999999999");
         escribir(&mut ventana, "Moneda de $50", "1");
-        ventana.get_by_label("$99.999.999.999.900.050");
+        comprobar_total(&ventana, "$99.999.999.999.900.050");
     }
 
     #[test]
@@ -471,11 +533,11 @@ mod tests {
         ventana.run();
         ventana.event(eframe::egui::Event::Paste(" 12 ".into()));
         ventana.run();
-        ventana.get_by_label("$24.000");
+        comprobar_total(&ventana, "$24.000");
         // Un pegado que no es una cantidad no entra ni a trozos.
         ventana.event(eframe::egui::Event::Paste("1.000".into()));
         ventana.run();
-        ventana.get_by_label("$24.000");
+        comprobar_total(&ventana, "$24.000");
     }
 
     #[test]
@@ -484,7 +546,7 @@ mod tests {
         for (_, nombre) in DENOMINACIONES {
             escribir(&mut ventana, nombre, "999999999999");
         }
-        let total = ventana.get_by_label("$188.849.999.999.811.150").rect();
+        let total = comprobar_total(&ventana, "$188.849.999.999.811.150");
         assert!(total.width() <= ANCHO_MESA - 2.0 * (24.0 + 18.0), "{total}");
     }
 
@@ -511,7 +573,7 @@ mod tests {
         assert_eq!(enfocada(&ventana), Some("Billete de $100.000"));
         ventana.event(eframe::egui::Event::Text("3".into()));
         ventana.run();
-        ventana.get_by_label("$300.000");
+        comprobar_total(&ventana, "$300.000");
     }
 
     #[test]
@@ -591,5 +653,77 @@ mod tests {
             ventana.run();
         }
         assert_eq!(enfocada(&ventana), Some("Billete de $100.000"));
+    }
+
+    fn llenar(ventana: &mut Harness<Calculadora>, cantidad: &str) {
+        for (_, nombre) in DENOMINACIONES {
+            escribir(ventana, nombre, cantidad);
+        }
+    }
+
+    #[test]
+    fn recibo_muestra_solo_lo_contado() {
+        let mut ventana = abrir();
+        ventana.get_by_label(AVISO);
+        escribir(&mut ventana, "Moneda de $50", "1200");
+        escribir(&mut ventana, "Billete de $50.000", "23");
+        escribir(&mut ventana, "Moneda de $200", "0");
+
+        // De mayor a menor, aunque se haya escrito en otro orden.
+        let primera = ventana.get_by_label("23 × $50.000").rect();
+        let segunda = ventana.get_by_label("1.200 × $50").rect();
+        assert!(primera.bottom() <= segunda.top());
+        ventana.get_by_label("$1.150.000");
+        ventana.get_by_label("$60.000");
+        assert!(ventana.query_by_label("0 × $200").is_none());
+        assert!(ventana.query_by_label(AVISO).is_none());
+
+        // Al borrar una cantidad, su línea desaparece y las demás suben.
+        ventana.get_by_label("Billete de $50.000").focus();
+        ventana.run();
+        pulsar(&mut ventana, Modifiers::NONE, Key::Backspace);
+        assert!(ventana.query_by_label("23 × $50.000").is_none());
+        let unica = ventana.get_by_label("1.200 × $50").rect();
+        assert_eq!(unica.top(), primera.top());
+    }
+
+    #[test]
+    fn recibo_lleno_cabe_entero() {
+        let mut ventana = abrir();
+        llenar(&mut ventana, "9999");
+        let ultima = ventana.get_by_label("9.999 × $50").rect();
+        let total = comprobar_total(&ventana, "$1.888.311.150");
+        assert!(ultima.bottom() < total.top());
+        assert!(total.bottom() < MEDIDAS.y - 24.0);
+    }
+
+    #[test]
+    fn recibo_si_falta_alto_recorta_la_lista_y_no_el_total() {
+        // Una pantalla baja recorta la ventana aunque pida más alto.
+        let mut ventana = abrir();
+        llenar(&mut ventana, "9999");
+        let baja = vec2(400.0, 400.0);
+        ventana.set_size(baja);
+        ventana.run();
+        let total = comprobar_total(&ventana, "$1.888.311.150");
+        assert!(Rect::from_min_size(pos2(0.0, 0.0), baja).contains_rect(total));
+        // Las líneas se pintan, pero nunca por encima del total.
+        let lineas = ventana.output().shapes.iter().filter(|pintado| {
+            matches!(&pintado.shape, Shape::Text(texto) if texto.galley.text().contains('×')
+                && texto.galley.text().contains('$'))
+        });
+        let recortes: Vec<_> = lineas.map(|linea| linea.clip_rect.bottom()).collect();
+        assert!(!recortes.is_empty());
+        assert!(recortes.iter().all(|&abajo| abajo < total.top()));
+    }
+
+    #[test]
+    fn recibo_las_dos_partes_de_una_linea_larga_no_se_pisan() {
+        let mut ventana = abrir();
+        escribir(&mut ventana, "Billete de $100.000", "999999999999");
+        escribir(&mut ventana, "Moneda de $50", "1");
+        let cuenta = ventana.get_by_label("999.999.999.999 × $100.000").rect();
+        let importe = ventana.get_by_label("$99.999.999.999.900.000").rect();
+        assert!(cuenta.right() < importe.left(), "{cuenta} {importe}");
     }
 }
