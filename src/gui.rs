@@ -94,6 +94,10 @@ const ALTO_FILA: f32 = 57.0;
 const DIENTES: usize = 19;
 const ALTO_DIENTE: f32 = 8.0;
 
+/// Tope de bytes en una casilla, espacios incluidos: pegar un millón de espacios
+/// congelaba la ventana.
+const LARGO_MAXIMO_CASILLA: usize = 64;
+
 const AVISO: &str = "Escribe cuántos tienes de cada uno\ny aquí verás la cuenta.";
 
 fn normal(puntos: f32) -> FontId {
@@ -184,7 +188,9 @@ impl TextBuffer for Cantidad {
         let mut nuevo = self.0.clone();
         let insertados = nuevo.insert_text(texto, posicion);
         // Solo espacios también vale: si no, no se podría borrar el 12 de " 12 ".
-        if nuevo.trim().is_empty() || es_cantidad_valida(&nuevo) {
+        if nuevo.len() <= LARGO_MAXIMO_CASILLA
+            && (nuevo.trim().is_empty() || es_cantidad_valida(&nuevo))
+        {
             self.0 = nuevo;
             insertados
         } else {
@@ -674,6 +680,17 @@ mod tests {
         ventana.event(eframe::egui::Event::Paste("1.000".into()));
         ventana.run();
         comprobar_total(&ventana, "$24.000");
+    }
+
+    #[test]
+    fn la_casilla_rechaza_espacios_sin_fin() {
+        let mut ventana = abrir();
+        let casilla = "Billete de $100.000";
+        for pegado in [" ".repeat(1000), " ".repeat(1000) + "12"] {
+            ventana.event(eframe::egui::Event::Paste(pegado));
+            ventana.run();
+            assert_eq!(valor(&ventana, casilla), "");
+        }
     }
 
     #[test]
